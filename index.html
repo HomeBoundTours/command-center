@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#1F3864" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Command" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="manifest" href="manifest.webmanifest" />
+<title>Command Center</title>
+<style>
+  :root{
+    --navy:#1F3864; --navy-2:#27406f; --navy-3:#162b4d;
+    --gold:#C9A227; --gold-soft:#E4C76B;
+    --bg:#0f1a2e; --card:#18253f; --card-2:#1d2c4a; --card-3:#22335a;
+    --ink:#eef2f8; --muted:#9fb0cc; --line:#2b3a5c;
+    --green:#3fb87f; --red:#e2655f; --amber:#e0a23a; --blue:#5b9bd5;
+    --r:16px; --sh:0 6px 20px rgba(0,0,0,.28);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;overscroll-behavior-y:contain;}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom));}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  input,select,textarea{font-family:inherit;font-size:16px;}
+  .hide{display:none!important;}
+  .mono{font-variant-numeric:tabular-nums;}
+
+  header{position:sticky;top:0;z-index:30;
+    background:linear-gradient(135deg,var(--navy),var(--navy-3));
+    padding:calc(14px + env(safe-area-inset-top)) 18px 14px;
+    border-bottom:1px solid var(--line);box-shadow:var(--sh);}
+  .hdr-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .hdr-title{font-size:20px;font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:9px;}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);}
+  .hdr-sub{color:var(--muted);font-size:12.5px;margin-top:3px;}
+
+  main{padding:16px 16px 8px;max-width:680px;margin:0 auto;}
+  .view{animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:16px;margin-bottom:14px;box-shadow:var(--sh);}
+  .card h2{margin:0 0 12px;font-size:14px;letter-spacing:.4px;text-transform:uppercase;color:var(--gold-soft);}
+  .sec-title{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 12px;}
+  .sec-title h1{font-size:22px;margin:0;font-weight:800;}
+  .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--navy-2);color:var(--gold-soft);border:1px solid var(--line);}
+
+  .addbtn{background:var(--gold);color:#1a1a1a;font-weight:800;border-radius:12px;padding:9px 13px;font-size:14px;
+    display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 10px rgba(201,162,39,.3);}
+  .addbtn:active{transform:scale(.96);}
+  .ghost{background:var(--card-2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:9px 13px;font-size:13.5px;font-weight:600;}
+
+  /* HOME */
+  .greet{font-size:25px;font-weight:800;line-height:1.15;}
+  .greet small{display:block;color:var(--muted);font-size:13.5px;font-weight:500;margin-top:5px;}
+  .glance{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:4px;}
+  .glance .g{background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:11px 6px;text-align:center;}
+  .glance .n{font-size:21px;font-weight:800;color:var(--gold-soft);}
+  .glance .l{font-size:10px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.3px;}
+
+  .habit{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);}
+  .habit:first-of-type{border-top:none;}
+  .check{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;font-size:16px;color:transparent;transition:.15s;}
+  .check.on{background:var(--green);border-color:var(--green);color:#fff;}
+  .habit .nm{flex:1;font-weight:600;font-size:15px;}
+  .habit .nm.done{text-decoration:line-through;color:var(--muted);}
+  .streak{font-size:12px;color:var(--gold-soft);font-weight:700;background:var(--navy-2);
+    padding:3px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;}
+  .week{display:flex;gap:4px;margin-top:6px;}
+  .week i{width:13px;height:13px;border-radius:3px;background:var(--card-2);border:1px solid var(--line);}
+  .week i.f{background:var(--green);border-color:var(--green);}
+
+  /* progress bar + ring */
+  .pbar{height:7px;border-radius:999px;background:var(--card-3);overflow:hidden;}
+  .pbar > i{display:block;height:100%;border-radius:999px;background:var(--gold);transition:width .3s;}
+  .ring{transform:rotate(-90deg);}
+
+  /* PLANS */
+  .filters{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;-webkit-overflow-scrolling:touch;}
+  .filters button{white-space:nowrap;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:999px;
+    background:var(--card-2);border:1px solid var(--line);color:var(--muted);}
+  .filters button.active{background:var(--gold);color:#1a1a1a;border-color:var(--gold);}
+
+  .plan-head{display:flex;align-items:center;gap:12px;cursor:pointer;}
+  .plan-ic{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto;background:var(--card-2);border:1px solid var(--line);}
+  .plan-meta{flex:1;min-width:0;}
+  .plan-name{font-weight:800;font-size:16px;}
+  .plan-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .caret{color:var(--muted);font-size:15px;transition:transform .2s;}
+  .plan.collapsed .caret{transform:rotate(-90deg);}
+  .plan.collapsed .plan-body{display:none;}
+  .plan-body{margin-top:14px;}
+  .phase{margin-top:16px;}
+  .phase:first-child{margin-top:6px;}
+  .phase-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;}
+  .phase-h .pn{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--gold-soft);}
+  .phase-h .pc{font-size:11px;color:var(--muted);font-weight:700;}
+
+  .task{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-top:1px solid var(--line);}
+  .task:first-child{border-top:none;}
+  .task .body{flex:1;min-width:0;}
+  .task .t{font-weight:600;font-size:14.5px;line-height:1.35;}
+  .task .t.done{text-decoration:line-through;color:var(--muted);}
+  .task .meta{font-size:11.5px;color:var(--muted);margin-top:5px;display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+  .pri{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;letter-spacing:.3px;}
+  .P0{background:rgba(226,101,95,.18);color:#f08a85;} .P1{background:rgba(224,162,58,.18);color:#f0bd6a;} .P2{background:rgba(91,155,213,.18);color:#88bbe8;}
+  .time{background:var(--card-3);padding:2px 7px;border-radius:6px;}
+  .ref{color:var(--muted);font-style:italic;}
+  .det{font-size:13px;color:var(--muted);line-height:1.5;margin-top:8px;padding:10px 12px;background:var(--card-2);border:1px solid var(--line);border-radius:10px;display:none;}
+  .task.open .det{display:block;}
+  .tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;border:1px solid var(--line);}
+  .prio{width:9px;height:9px;border-radius:50%;flex:0 0 auto;margin-top:7px;}
+  .p-high{background:var(--red);} .p-med{background:var(--amber);} .p-low{background:var(--muted);}
+  .due{font-weight:700;}
+  .due.over{color:var(--red);} .due.soon{color:var(--amber);}
+  .del{color:var(--muted);font-size:18px;padding:2px 6px;}
+
+  /* CALENDAR */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .cal-head .mo{font-size:18px;font-weight:800;}
+  .cal-nav{display:flex;gap:8px;}
+  .cal-nav button{background:var(--card-2);border:1px solid var(--line);border-radius:10px;width:38px;height:38px;font-size:18px;font-weight:700;}
+  .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px;}
+  .dow span{text-align:center;font-size:11px;color:var(--muted);font-weight:700;}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .day{aspect-ratio:1;border-radius:10px;background:var(--card-2);border:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;position:relative;font-weight:600;}
+  .day.empty{background:transparent;border:none;}
+  .day.today{border-color:var(--gold);color:var(--gold-soft);}
+  .day.sel{background:var(--navy-2);border-color:var(--gold);}
+  .day .ev{position:absolute;bottom:5px;display:flex;gap:2px;}
+  .day .ev i{width:5px;height:5px;border-radius:50%;background:var(--gold);}
+  .evlist{margin-top:14px;}
+  .evrow{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--line);}
+  .evrow:first-child{border-top:none;}
+  .evrow .time{font-size:12px;color:var(--gold-soft);font-weight:700;width:62px;flex:0 0 auto;background:none;padding:0;}
+  .evrow .ti{flex:1;font-weight:600;font-size:14.5px;}
+
+  /* BUSINESS */
+  .port{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;}
+  .port .p{background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:13px;}
+  .port .pv{font-size:22px;font-weight:800;color:var(--gold-soft);}
+  .port .pl{font-size:11px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.3px;}
+  .port .pd{font-size:11px;font-weight:700;margin-top:3px;}
+  .cmp{margin-top:4px;}
+  .cmprow{display:flex;align-items:center;gap:9px;margin:8px 0;font-size:12.5px;}
+  .cmprow .nm{width:84px;flex:0 0 auto;font-weight:700;}
+  .cmprow .track{flex:1;height:9px;background:var(--card-3);border-radius:999px;overflow:hidden;}
+  .cmprow .track > i{display:block;height:100%;border-radius:999px;}
+  .cmprow .val{width:48px;text-align:right;flex:0 0 auto;color:var(--muted);font-weight:700;}
+
+  .vtabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;}
+  .vtabs button{white-space:nowrap;font-size:13px;font-weight:700;padding:8px 13px;border-radius:999px;
+    background:var(--card-2);border:1px solid var(--line);color:var(--muted);}
+  .vtabs button.active{color:#1a1a1a;}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:11px;}
+  .kpi{background:var(--card-2);border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center;}
+  .kpi .v{font-size:18px;font-weight:800;}
+  .kpi .v.pos{color:var(--green);} .kpi .v.neg{color:var(--red);}
+  .kpi .k{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.2px;}
+  .kpi .sub{font-size:10.5px;font-weight:700;margin-top:2px;}
+  .up{color:var(--green);} .down{color:var(--red);}
+  .chartlabel{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700;margin:14px 0 4px;}
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,var(--navy-2),var(--card-2));border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:11px;}
+  .hero .hlbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
+  .hero .hval{font-size:30px;font-weight:800;line-height:1.05;margin-top:2px;}
+  .hero .hsub{font-size:12px;font-weight:700;margin-top:3px;}
+  .hero .hsub.up{color:var(--green);} .hero .hsub.down{color:var(--red);}
+  .hero .hgoal{text-align:center;font-size:23px;font-weight:800;color:var(--gold-soft);line-height:1;}
+  .hero .hgoal span{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;font-weight:700;margin-top:3px;}
+  .legend{display:flex;gap:16px;justify-content:center;margin-top:6px;font-size:12px;color:var(--muted);}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .legend i{width:11px;height:11px;border-radius:3px;}
+  .goalwrap{margin-top:16px;}
+  .goalrow{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;}
+  .proj{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;font-size:13.5px;}
+  .proj input[type=range]{flex:1;accent-color:var(--gold);}
+  input[type=range]{accent-color:var(--gold);height:26px;}
+  .projbig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px;}
+  .projbig .pb{background:var(--card-2);border:1px solid var(--line);border-radius:13px;padding:12px;text-align:center;}
+  .projbig .pbn{font-size:22px;font-weight:800;}
+  .projbig .pbl{font-size:11px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.3px;}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;z-index:60;background:rgba(8,14,26,.66);backdrop-filter:blur(3px);
+    display:flex;align-items:flex-end;justify-content:center;animation:fade .2s;}
+  .sheet{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;
+    border:1px solid var(--line);border-bottom:none;padding:18px 18px calc(20px + env(safe-area-inset-bottom));
+    box-shadow:0 -10px 40px rgba(0,0,0,.4);animation:up .26s cubic-bezier(.2,.9,.3,1);max-height:88vh;overflow:auto;}
+  @keyframes up{from{transform:translateY(100%);}to{transform:none;}}
+  .sheet h3{margin:2px 0 16px;font-size:17px;}
+  .field{margin-bottom:13px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+  .field input,.field select,.field textarea{width:100%;background:var(--card-2);border:1px solid var(--line);
+    border-radius:12px;padding:12px;color:var(--ink);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .seg{display:flex;gap:7px;}
+  .seg button{flex:1;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:11px;font-weight:700;font-size:13px;color:var(--muted);}
+  .seg button.on{background:var(--gold);color:#1a1a1a;border-color:var(--gold);}
+  .dayb{flex:1;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card-2);color:var(--muted);font-weight:700;font-size:12px;}
+  .dayb.on{background:var(--gold);color:#1a1a1a;border-color:var(--gold);}
+  .sheet-actions{display:flex;gap:10px;margin-top:6px;}
+  .sheet-actions button{flex:1;border-radius:12px;padding:13px;font-weight:800;font-size:15px;}
+  .save{background:var(--gold);color:#1a1a1a;}
+  .cancel{background:var(--card-2);border:1px solid var(--line);color:var(--ink);}
+
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 10px;}
+  .empty .big{font-size:28px;margin-bottom:6px;}
+
+  nav{position:fixed;bottom:0;left:0;right:0;z-index:40;
+    background:linear-gradient(180deg,var(--navy-3),var(--navy));
+    border-top:1px solid var(--line);display:flex;justify-content:space-around;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.3);}
+  nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:700;padding:4px 0;}
+  nav button .ic{font-size:21px;line-height:1;}
+  nav button.active{color:var(--gold);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-row">
+    <div>
+      <div class="hdr-title"><span class="dot"></span><span id="hdrTitle">Command Center</span></div>
+      <div class="hdr-sub" id="hdrSub">Everything you've got going on — one place.</div>
+    </div>
+    <button class="ghost" id="settingsBtn" style="padding:9px 11px;font-size:16px;">⚙</button>
+    <button class="ghost" id="addTop">+ Add</button>
+  </div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="view" id="view-home">
+    <div class="card">
+      <div class="greet" id="greet">Hello.<small id="dateline"></small></div>
+      <div class="glance">
+        <div class="g"><div class="n" id="gHabits">0/0</div><div class="l">Habits</div></div>
+        <div class="g"><div class="n" id="gTasks">0</div><div class="l">Due today</div></div>
+        <div class="g"><div class="n" id="gEvents">0</div><div class="l">Events</div></div>
+        <div class="g"><div class="n" id="gPlans">0%</div><div class="l">Launches</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:8px;">
+        <h2 style="margin:0;">Today's Habits</h2>
+        <button class="addbtn" data-add="habit">+ Habit</button>
+      </div>
+      <div id="homeHabits"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:8px;">
+        <h2 style="margin:0;">On Deck Today</h2>
+        <button class="addbtn" data-add="task">+ Task</button>
+      </div>
+      <div id="homeAgenda"></div>
+      <div id="homeUpcoming"></div>
+    </div>
+
+    <div class="card">
+      <h2>This Week</h2>
+      <div id="homeWeek"></div>
+    </div>
+
+    <div class="card">
+      <h2>Launch Progress</h2>
+      <div id="homePlans"></div>
+    </div>
+
+  </section>
+
+  <!-- PLANS / TASKS -->
+  <section class="view hide" id="view-tasks">
+    <div class="sec-title">
+      <h1>Plans</h1>
+      <button class="addbtn" data-add="task">+ Task</button>
+    </div>
+    <input id="taskSearch" type="search" placeholder="Search tasks &amp; plans…" style="width:100%;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--ink);margin-bottom:10px;">
+    <div class="filters" id="taskFilters"></div>
+    <div id="quickWrap"></div>
+    <div id="plannerList"></div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section class="view hide" id="view-calendar">
+    <div class="sec-title">
+      <h1>Calendar</h1>
+      <button class="addbtn" data-add="event">+ Event</button>
+    </div>
+    <div class="card">
+      <div class="cal-head">
+        <div class="mo" id="calMonth"></div>
+        <div class="cal-nav">
+          <button id="calPrev">‹</button>
+          <button id="calToday" style="width:auto;padding:0 12px;font-size:13px;">Today</button>
+          <button id="calNext">›</button>
+        </div>
+      </div>
+      <div class="dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div class="grid" id="calGrid"></div>
+      <div class="evlist" id="calEvents"></div>
+    </div>
+  </section>
+
+  <!-- BUSINESS -->
+  <section class="view hide" id="view-business">
+    <div class="sec-title">
+      <h1>Business</h1>
+      <button class="ghost" id="editBiz">Edit numbers</button>
+    </div>
+    <div class="card" id="portfolio"></div>
+    <div class="vtabs" id="vtabs"></div>
+    <div class="card" id="bizCard"></div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-nav="home"><span class="ic">⌂</span>Home</button>
+  <button data-nav="tasks"><span class="ic">✓</span>Plans</button>
+  <button data-nav="calendar"><span class="ic">▦</span>Calendar</button>
+  <button data-nav="business"><span class="ic">▲</span>Business</button>
+</nav>
+
+<div id="modalRoot"></div>
+
+<script>
+/* ============ HELPERS ============ */
+const KEY='commandCenter.v2';
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const fmt$=n=>{const a=Math.abs(n);let s=a>=1000?'$'+(a/1000).toFixed(a>=10000?0:1)+'k':'$'+Math.round(a);return (n<0?'-':'')+s;};
+const uid=()=>Math.random().toString(36).slice(2,9);
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ============ SEED DATA ============ */
+function seedPlanners(){return [
+ {id:'travel',name:'Travel Advisor — Launch',venture:'Travel',ic:'✈️',color:'#3fb87f',collapsed:true,phases:[
+   {name:'Foundations & Money',ic:'🏛️',tasks:[
+     {id:uid(),t:'Set up how you collect payments',p:'P0',time:'15 min',ref:'Launch Checklist',d:'Create Stripe, Square, or PayPal so you can take the 50% planning deposit. A simple payment link is enough to start.',done:false},
+     {id:uid(),t:'Decide your legal structure',p:'P1',time:'1–2 days',ref:'Terms & Privacy',d:'Sole proprietor vs. LLC. Quick chat with an accountant or attorney — affects taxes and liability.',done:false},
+     {id:uid(),t:'Open a business bank account',p:'P1',time:'30 min',ref:'',d:'Keep business money separate from personal from day one.',done:false},
+     {id:uid(),t:'Set up a branded email',p:'P2',time:'15 min',ref:'',d:'hello@yourdomain.com once the domain is live — reads more trustworthy.',done:false}]},
+   {name:'Website Live',ic:'🌐',tasks:[
+     {id:uid(),t:'Buy a domain',p:'P0',time:'15 min',ref:'05_Website',d:'Namecheap, Cloudflare or Porkbun (~$12/yr).',done:false},
+     {id:uid(),t:'Put the website online',p:'P0',time:'10 min',ref:'05_Website',d:'Drag the 05_Website folder onto Netlify Drop for an instant https URL.',done:false},
+     {id:uid(),t:'Connect your custom domain',p:'P1',time:'20 min',ref:'05_Website',d:'Point the domain at your host (CNAME/A record).',done:false},
+     {id:uid(),t:'Check every page loads',p:'P0',time:'10 min',ref:'home·plan·blog',d:'Open every page on desktop and phone. Confirm images, links and menu work.',done:false}]},
+   {name:'Forms & Tracking',ic:'🎯',tasks:[
+     {id:uid(),t:'Confirm the intake form is yours',p:'P0',time:'5 min',ref:'Formspree',d:'Confirm the form lives in your Formspree account or swap the id.',done:false},
+     {id:uid(),t:'Send a live test + confirm form',p:'P0',time:'5 min',ref:'Go-Live Guide',d:'Submit the live form, then click Formspree confirmation email. Leads won\'t arrive until you do this once.',done:false},
+     {id:uid(),t:'Turn on the auto-reply',p:'P0',time:'5 min',ref:'auto-reply-email',d:'Paste the ready auto-reply so every submitter gets an instant warm confirmation.',done:false},
+     {id:uid(),t:'Add GA4 + Google Ads + Meta Pixel',p:'P0',time:'45 min',ref:'ads-launch-kit',d:'Paste your GA4 G-id, Google Ads AW-id + label, and Meta Pixel id into index.html and plan.html.',done:false},
+     {id:uid(),t:'Test the Lead event fires',p:'P0',time:'10 min',ref:'',d:'Confirm Lead appears in GA4 Realtime and Meta Test Events.',done:false}]},
+   {name:'Legal & Policy',ic:'⚖️',tasks:[
+     {id:uid(),t:'Fill in the legal blanks',p:'P0',time:'15 min',ref:'terms·privacy',d:'Replace every [bracketed] item: legal name, jurisdiction, address, date.',done:false},
+     {id:uid(),t:'Get an attorney to review',p:'P1',time:'1–3 days',ref:'Business-Setup',d:'Lawyer glance at Terms/Privacy + liability language before scaling spend.',done:false},
+     {id:uid(),t:'Check seller-of-travel rules in your state',p:'P1',time:'30 min',ref:'',d:'Some states require registration. Confirm what applies.',done:false}]},
+   {name:'Presence — Local & Social',ic:'📍',tasks:[
+     {id:uid(),t:'Create a Google Business Profile',p:'P0',time:'30 min',ref:'SEO-strategy',d:'Travel agency category, service-area business. Biggest early win for getting found.',done:false},
+     {id:uid(),t:'Reserve your social handles',p:'P0',time:'20 min',ref:'launch-social-posts',d:'IG, Facebook, LinkedIn, Pinterest, TikTok — same name everywhere.',done:false},
+     {id:uid(),t:'Fill out & pin your profiles',p:'P1',time:'30 min',ref:'08_Marketing',d:'Logo, link in bio, one-liner. Pin the announcement post.',done:false}]},
+   {name:'Content & SEO',ic:'🔍',tasks:[
+     {id:uid(),t:'Submit to Search Console + Bing',p:'P1',time:'20 min',ref:'SEO-strategy',d:'Verify + submit sitemap.xml. Gets you indexed.',done:false},
+     {id:uid(),t:'Publish the 3 blog posts',p:'P1',time:'10 min',ref:'05_Website/blog',d:'Already written — make sure they\'re live and linked.',done:false},
+     {id:uid(),t:'Start collecting real reviews',p:'P1',time:'ongoing',ref:'',d:'Ask first happy clients for Google reviews. Never fake them.',done:false}]},
+   {name:'Ads Setup',ic:'📣',tasks:[
+     {id:uid(),t:'Build the Google Search campaign',p:'P0',time:'60 min',ref:'ads-launch-kit',d:'3 ad groups, ready copy, sitelinks, negatives. Point ads to plan.html.',done:false},
+     {id:uid(),t:'Build the Meta campaign',p:'P1',time:'45 min',ref:'ads-launch-kit',d:'3 creatives + prospecting audience to plan.html.',done:false},
+     {id:uid(),t:'Create your ad images',p:'P1',time:'1–2 hrs',ref:'',d:'Brand hero, 3-step how-it-works, package carousel.',done:false},
+     {id:uid(),t:'Set budgets + review reminders',p:'P0',time:'10 min',ref:'ads-launch-kit',d:'~$20–40/day Google, ~$15–25/day Meta. Review cost-per-lead on day 7 and 14.',done:false}]},
+   {name:'Pre-Launch QA — final gate',ic:'✅',tasks:[
+     {id:uid(),t:'Test the full funnel end-to-end',p:'P0',time:'15 min',ref:'',d:'Ad URL → plan.html → submit → thank-you → lead email → auto-reply. All five.',done:false},
+     {id:uid(),t:'Mobile pass on every page',p:'P0',time:'15 min',ref:'',d:'Tap targets, menu, forms on your phone.',done:false},
+     {id:uid(),t:'Confirm prices current everywhere',p:'P1',time:'10 min',ref:'site·flyer·blog',d:'Site, flyer, blog all match what you actually charge.',done:false}]}
+ ]},
+ {id:'appt',name:'Appointment Setting — 90-Day',venture:'Appt Setting',ic:'📞',color:'#5b9bd5',collapsed:true,phases:[
+   {name:'Week 1 — Foundation',ic:'🧱',tasks:[
+     {id:uid(),t:'Pick starting metro(s) for outreach',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Decide entity: new LLC vs. existing HoldCo',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Set up GoHighLevel trial + mobile app',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Buy domain + business email',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Build ONE funnel template (start roofing)',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Load the automation message sequences',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Test the funnel end-to-end with a fake lead',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Have an attorney review the client agreement',p:'P1',time:'',ref:'',d:'',done:false}]},
+   {name:'Week 2 — Sales prep + media buyer',ic:'🎯',tasks:[
+     {id:uid(),t:'Build target list: 25–30 contractors',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Source 3–4 freelance media buyers',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Vet buyers: proof, references, ad-account ownership',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Pick one media buyer for the case-study client',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Finalize offer + pricing',p:'P0',time:'',ref:'',d:'',done:false}]},
+   {name:'Weeks 2–4 — Land case-study client',ic:'🤝',tasks:[
+     {id:uid(),t:'Send 15–25 outreach touches/week',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Book discovery calls using the script',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Offer ONE contractor a discounted/free first month',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Onboard them with the intake form',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Launch their ads; start the weekly loop',p:'P0',time:'',ref:'',d:'',done:false}]},
+   {name:'Weeks 4–8 — First paying client',ic:'💵',tasks:[
+     {id:uid(),t:'Capture results + testimonial',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Send proposals to warm prospects',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Sign first paying retainer ($1.5–2.5k/mo)',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Send first weekly reports',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Write down anything not yet in the SOP',p:'P2',time:'',ref:'',d:'',done:false}]},
+   {name:'Weeks 8–12 — Systematize + scale to 3',ic:'📈',tasks:[
+     {id:uid(),t:'Sign clients #2 and #3 (~$5–7k MRR)',p:'P0',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Hire + train one VA',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Stand up the internal metrics tracker',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Complete the 6 transferability docs',p:'P1',time:'',ref:'',d:'',done:false},
+     {id:uid(),t:'Run monthly reviews; lock renewals; ask referrals',p:'P1',time:'',ref:'',d:'',done:false}]}
+ ]},
+ {id:'pickleball',name:'Pickleball Supply — Launch',venture:'Pickleball',ic:'🎾',color:'#C9A227',collapsed:true,phases:[
+   {name:'Strategy & Sourcing',ic:'🧭',tasks:[
+     {id:uid(),t:'Finalize product line + pricing',p:'P0',time:'',ref:'Pickleball Workbook',d:'Lock the paddle/accessory lineup and retail pricing.',done:false},
+     {id:uid(),t:'Lock supplier(s) from sourcing report',p:'P0',time:'',ref:'Supplier_Sourcing_Report',d:'Pick primary + backup supplier from the global sourcing update.',done:false},
+     {id:uid(),t:'Order samples + QA the paddles',p:'P1',time:'',ref:'',d:'Hands-on quality check before committing volume.',done:false},
+     {id:uid(),t:'Set margins + MAP policy',p:'P1',time:'',ref:'',d:'Target margin per SKU and minimum advertised price.',done:false}]},
+   {name:'Store Build (Shopify)',ic:'🛒',tasks:[
+     {id:uid(),t:'Set up the Shopify store',p:'P0',time:'',ref:'02_Website_Build',d:'Theme, brand colors, logo.',done:false},
+     {id:uid(),t:'Add products, photos & descriptions',p:'P0',time:'',ref:'',d:'Each SKU with clean images and benefit-led copy.',done:false},
+     {id:uid(),t:'Configure payments + shipping',p:'P0',time:'',ref:'',d:'Payment gateway, shipping rates, taxes.',done:false},
+     {id:uid(),t:'Connect the custom domain',p:'P1',time:'',ref:'',d:'Point your domain at the store.',done:false}]},
+   {name:'Security & Ops',ic:'🔒',tasks:[
+     {id:uid(),t:'Implement the security plan items',p:'P1',time:'',ref:'Security_Plan',d:'Work through the hardening checklist.',done:false},
+     {id:uid(),t:'Set up order + inventory tracking',p:'P1',time:'',ref:'',d:'Know stock levels and fulfillment status at a glance.',done:false}]},
+   {name:'Launch & Marketing',ic:'🚀',tasks:[
+     {id:uid(),t:'Build a launch offer / discount code',p:'P1',time:'',ref:'',d:'Intro discount to drive first orders.',done:false},
+     {id:uid(),t:'Social + ads kickoff',p:'P1',time:'',ref:'',d:'Announce launch, run a small test budget.',done:false},
+     {id:uid(),t:'Push for the first 10 orders',p:'P0',time:'',ref:'',d:'Friends, local courts, communities — get real reviews.',done:false}]}
+ ]}
+];}
+
+const SEED={
+  habits:[
+    {id:uid(),name:'Morning planning (review today)',history:{}},
+    {id:uid(),name:'Move / workout',history:{}},
+    {id:uid(),name:'Deep work block — top venture',history:{}},
+    {id:uid(),name:'Outreach / follow-ups sent',history:{}},
+    {id:uid(),name:'Shut down & plan tomorrow',history:{}}
+  ],
+  tasks:[
+    {id:uid(),title:'Review pickleball supplier quotes',venture:'Pickleball',prio:'high',due:todayStr(),done:false},
+    {id:uid(),title:'Send 10 appointment-setting outreach emails',venture:'Appt Setting',prio:'high',due:todayStr(),done:false},
+    {id:uid(),title:'Finalize Travel Advisor welcome packet',venture:'Travel',prio:'med',due:'',done:false}
+  ],
+  events:[{id:uid(),title:'Weekly business review',date:todayStr(),time:'09:00',venture:'Personal'}],
+  planners:seedPlanners(),
+  ventures:[
+    {id:'pb',name:'Pickleball',color:'#C9A227',growth:8,unit:'customers',goal:120000,
+      revenue:[0,0,0,1200,2100,3400,4200,5600,6800,8100,9500,11200],
+      expenses:[600,650,700,1400,1700,2100,2300,2700,3100,3500,3900,4400],
+      clients:[0,0,0,8,15,26,33,44,55,66,78,92],
+      stats:[{l:'Orders / mo',v:'~120'},{l:'Avg order',v:'$122'},{l:'Live SKUs',v:'14'},{l:'Repeat rate',v:'18%'}]},
+    {id:'tr',name:'Travel',color:'#3fb87f',growth:10,unit:'clients',goal:150000,
+      revenue:[0,0,800,1500,2400,3600,4800,6200,7800,9500,11500,13800],
+      expenses:[300,300,500,800,1100,1500,1900,2300,2800,3300,3900,4500],
+      clients:[0,0,1,3,5,8,11,15,19,24,29,35],
+      stats:[{l:'Active trips',v:'6'},{l:'Leads / mo',v:'22'},{l:'Avg booking',v:'$3.2k'},{l:'Conv rate',v:'9%'}]},
+    {id:'as',name:'Appt Setting',color:'#5b9bd5',growth:12,unit:'retainers',goal:200000,
+      revenue:[0,2000,3500,5000,6500,8000,9500,11000,13000,15000,17500,20000],
+      expenses:[800,1200,1600,2000,2400,2800,3300,3800,4400,5000,5700,6500],
+      clients:[0,1,1,2,2,3,3,4,5,6,7,8],
+      stats:[{l:'MRR',v:'$20k'},{l:'Pipeline',v:'7'},{l:'Leads / wk',v:'25'},{l:'Show rate',v:'62%'}]},
+    {id:'rb',name:'RingBack',color:'#e2655f',growth:6,unit:'accounts',goal:80000,
+      revenue:[0,0,0,0,500,900,1400,2000,2700,3500,4400,5400],
+      expenses:[200,200,300,300,500,700,900,1200,1500,1900,2300,2800],
+      clients:[0,0,0,0,5,9,14,20,27,35,44,54],
+      stats:[{l:'MRR',v:'$5.4k'},{l:'Trials',v:'12'},{l:'Active',v:'54'},{l:'Churn',v:'4%'}]}
+  ],
+  taskFilter:'All',
+  activeVenture:'pb'
+};
+
+let DB;
+function load(){
+  try{const r=localStorage.getItem(KEY);DB=r?JSON.parse(r):JSON.parse(JSON.stringify(SEED));}
+  catch(e){DB=JSON.parse(JSON.stringify(SEED));}
+  ['habits','tasks','events','planners','ventures'].forEach(k=>{if(!DB[k])DB[k]=JSON.parse(JSON.stringify(SEED[k]));});
+  if(!DB._clientsZeroed){DB.ventures.forEach(v=>{if(Array.isArray(v.clients))v.clients=v.clients.map(()=>0);});DB._clientsZeroed=true;}
+  DB.habits.forEach(h=>{if(h.sched===undefined)h.sched='daily';});
+  DB.tasks.forEach(x=>{if(x.repeat===undefined)x.repeat='none';});
+  if(!DB.settings)DB.settings={reminders:false};
+  save();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}}
+function habitDueToday(h){if(!h.sched||h.sched==='daily')return true;if(h.sched==='weekdays')return [1,2,3,4,5].indexOf(new Date().getDay())>=0;if(Array.isArray(h.sched))return h.sched.indexOf(new Date().getDay())>=0;return true;}
+function schedLabel(s){if(!s||s==='daily')return 'Daily';if(s==='weekdays')return 'Weekdays';if(Array.isArray(s)){const D=['Su','Mo','Tu','We','Th','Fr','Sa'];return s.length?s.slice().sort().map(i=>D[i]).join(' '):'Daily';}return 'Daily';}
+function nextDate(ds,rep){const d=new Date(ds+'T00:00');if(rep==='daily')d.setDate(d.getDate()+1);else if(rep==='weekly')d.setDate(d.getDate()+7);else if(rep==='monthly')d.setMonth(d.getMonth()+1);return d.toISOString().slice(0,10);}
+function completeQuickTask(x){if(x&&x.repeat&&x.repeat!=='none'&&x.due){DB.tasks.push({id:uid(),title:x.title,venture:x.venture,prio:x.prio,due:nextDate(x.due,x.repeat),repeat:x.repeat,done:false});}if(x)x.done=true;}
+
+/* ============ NAV ============ */
+let current='home';
+const views=['home','tasks','calendar','business'];
+function go(v){
+  current=v;
+  views.forEach(x=>document.getElementById('view-'+x).classList.toggle('hide',x!==v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===v));
+  const T={home:['Command Center',"Everything you've got going on — one place."],
+    tasks:['Plans','Launch planners + quick tasks.'],calendar:['Calendar','Plan your week.'],
+    business:['Business','Revenue, clients & projections.']};
+  document.getElementById('hdrTitle').textContent=T[v][0];
+  document.getElementById('hdrSub').textContent=T[v][1];
+  render();window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.nav)));
+document.getElementById('addTop').addEventListener('click',()=>{
+  if(current==='business'){openVentureEdit();return;}
+  const map={home:'task',tasks:'task',calendar:'event'};openAdd(map[current]||'task');
+});
+document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>openAdd(b.dataset.add)));
+
+function render(){
+  if(current==='home')renderHome();
+  if(current==='tasks')renderPlans();
+  if(current==='calendar')renderCalendar();
+  if(current==='business')renderBusiness();
+}
+
+/* ============ PLANNER MATH ============ */
+function plannerStats(pl){let done=0,tot=0;pl.phases.forEach(ph=>ph.tasks.forEach(t=>{tot++;if(t.done)done++;}));return{done,tot,pct:tot?Math.round(done/tot*100):0};}
+function phaseStats(ph){let done=ph.tasks.filter(t=>t.done).length;return{done,tot:ph.tasks.length,pct:ph.tasks.length?Math.round(done/ph.tasks.length*100):0};}
+function vColor(name){const v=DB.ventures.find(x=>x.name===name);return v?v.color:'#9fb0cc';}
+
+/* ============ HOME ============ */
+function streakOf(h){let s=0;const d=new Date();for(;;){const k=d.toISOString().slice(0,10);
+  if(h.history[k]){s++;d.setDate(d.getDate()-1);}else{if(k===todayStr()){d.setDate(d.getDate()-1);continue;}break;}}return s;}
+function weekDots(h){let out='';const d=new Date();d.setDate(d.getDate()-6);
+  for(let i=0;i<7;i++){const k=d.toISOString().slice(0,10);out+=`<i class="${h.history[k]?'f':''}"></i>`;d.setDate(d.getDate()+1);}return out;}
+function renderHome(){
+  const t=todayStr();
+  const hr=new Date().getHours();
+  document.getElementById('greet').firstChild.textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+', Aaron.';
+  document.getElementById('dateline').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  const _th=DB.habits.filter(habitDueToday);document.getElementById('gHabits').textContent=_th.filter(h=>h.history[t]).length+'/'+_th.length;
+  document.getElementById('gTasks').textContent=DB.tasks.filter(x=>!x.done&&x.due===t).length;
+  document.getElementById('gEvents').textContent=DB.events.filter(e=>e.date===t).length;
+  const allP=DB.planners.map(plannerStats);
+  const overall=allP.reduce((a,b)=>({done:a.done+b.done,tot:a.tot+b.tot}),{done:0,tot:0});
+  document.getElementById('gPlans').textContent=(overall.tot?Math.round(overall.done/overall.tot*100):0)+'%';
+
+  const hh=document.getElementById('homeHabits');
+  const todayHabits=DB.habits.filter(habitDueToday);
+  hh.innerHTML=todayHabits.length?todayHabits.map(h=>{const on=!!h.history[t];const s=streakOf(h);
+    return `<div class="habit"><button class="check ${on?'on':''}" data-toggle="${h.id}">✓</button>
+      <div style="flex:1;min-width:0;" data-edith="${h.id}"><div class="nm ${on?'done':''}">${esc(h.name)}</div><div class="week">${weekDots(h)}</div></div>
+      ${s>0?`<span class="streak">🔥 ${s}</span>`:''}</div>`;}).join(''):
+    `<div class="empty"><div class="big">✶</div>${DB.habits.length?'No habits scheduled today.':'No habits yet. Tap + Habit.'}</div>`;
+  hh.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const h=DB.habits.find(x=>x.id===b.dataset.toggle);
+    if(h.history[t])delete h.history[t];else h.history[t]=true;save();renderHome();});
+  hh.querySelectorAll('[data-edith]').forEach(b=>b.onclick=()=>openEdit('habit',b.dataset.edith));
+  hh.querySelectorAll('[data-delhabit]').forEach(b=>b.onclick=()=>{if(confirm('Remove this habit?')){DB.habits=DB.habits.filter(x=>x.id!==b.dataset.delhabit);save();renderHome();}});
+
+  const ag=document.getElementById('homeAgenda');
+  const tasksToday=DB.tasks.filter(x=>!x.done&&(x.due===t||(x.due&&x.due<t)));
+  const evToday=DB.events.filter(e=>e.date===t).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  let html='';
+  evToday.forEach(e=>{html+=`<div class="evrow"><span class="time">${e.time||'—'}</span><span class="ti">${esc(e.title)}</span><span class="tag" style="border-color:${vColor(e.venture)};color:${vColor(e.venture)}">${esc(e.venture||'')}</span></div>`;});
+  tasksToday.forEach(x=>{const over=x.due&&x.due<t;html+=`<div class="evrow"><button class="check" data-hdone="${x.id}" style="width:24px;height:24px;font-size:13px;flex:0 0 auto;">✓</button><span class="ti" data-edittask="${x.id}">${esc(x.title)}</span>${over?'<span class="due over" style="font-size:11px;font-weight:700;">Overdue</span>':''}<span class="tag" style="border-color:${vColor(x.venture)};color:${vColor(x.venture)}">${esc(x.venture||'')}</span></div>`;});
+  ag.innerHTML=html||`<div class="empty"><div class="big">✓</div>All clear for today. Nice work.</div>`;
+  ag.querySelectorAll('[data-hdone]').forEach(b=>b.onclick=()=>{const x=DB.tasks.find(z=>z.id===b.dataset.hdone);if(x){completeQuickTask(x);save();renderHome();}});
+  ag.querySelectorAll('[data-edittask]').forEach(b=>b.onclick=()=>openEdit('task',b.dataset.edittask));
+  const up=document.getElementById('homeUpcoming');
+  const in7=new Date();in7.setDate(in7.getDate()+7);const in7s=in7.toISOString().slice(0,10);
+  const upItems=[];
+  DB.events.filter(e=>e.date>t&&e.date<=in7s).forEach(e=>upItems.push({d:e.date,time:e.time||'',title:e.title,venture:e.venture,kind:'event'}));
+  DB.tasks.filter(x=>!x.done&&x.due&&x.due>t&&x.due<=in7s).forEach(x=>upItems.push({d:x.due,time:'',title:x.title,venture:x.venture,kind:'task'}));
+  upItems.sort((a,b)=>a.d===b.d?(a.time||'').localeCompare(b.time||''):(a.d<b.d?-1:1));
+  up.innerHTML=upItems.length?`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700;margin:14px 0 6px;border-top:1px solid var(--line);padding-top:12px;">Next 7 days</div>`+upItems.slice(0,5).map(it=>{const dd=new Date(it.d+'T00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric'});return `<div class="evrow"><span class="time">${dd}</span><span class="ti" style="font-weight:500">${it.kind==='event'?'📅 ':'• '}${esc(it.title)}</span><span class="tag" style="border-color:${vColor(it.venture)};color:${vColor(it.venture)}">${esc(it.venture||'')}</span></div>`;}).join(''):'';
+
+  const hp=document.getElementById('homePlans');
+  hp.innerHTML=DB.planners.map(pl=>{const s=plannerStats(pl);
+    return `<div style="margin:12px 0;cursor:pointer" data-goplan="${pl.id}">
+      <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;margin-bottom:6px;">
+        <span>${pl.ic} ${esc(pl.name)}</span><span class="mono" style="color:${pl.color}">${s.done}/${s.tot} · ${s.pct}%</span></div>
+      <div class="pbar"><i style="width:${s.pct}%;background:${pl.color}"></i></div></div>`;}).join('');
+  hp.querySelectorAll('[data-goplan]').forEach(b=>b.onclick=()=>{DB.taskFilter=DB.planners.find(p=>p.id===b.dataset.goplan).venture;save();go('tasks');});
+  renderWeek();
+}
+
+function renderWeek(){
+  const hw=document.getElementById('homeWeek');if(!hw)return;
+  let done7=0,poss7=0;
+  for(let i=0;i<7;i++){const day=new Date();day.setDate(day.getDate()-i);const ds=day.toISOString().slice(0,10),dow=day.getDay();
+    DB.habits.forEach(h=>{const sc=h.sched||'daily';let due=false;
+      if(sc==='daily')due=true;else if(sc==='weekdays')due=(dow>=1&&dow<=5);else if(Array.isArray(sc))due=sc.indexOf(dow)>=0;
+      if(due){poss7++;if(h.history[ds])done7++;}});}
+  const consist=poss7?Math.round(done7/poss7*100):0;
+  let best=0;DB.habits.forEach(h=>{const s=streakOf(h);if(s>best)best=s;});
+  const openT=DB.tasks.filter(x=>!x.done).length,over=DB.tasks.filter(x=>!x.done&&x.due&&x.due<todayStr()).length;
+  hw.innerHTML=`<div class="glance" style="grid-template-columns:repeat(3,1fr)">
+    <div class="g"><div class="n">${consist}%</div><div class="l">Habit consistency</div></div>
+    <div class="g"><div class="n">${best}</div><div class="l">Best streak</div></div>
+    <div class="g"><div class="n">${openT}</div><div class="l">Open tasks</div></div>
+  </div>${over?`<div style="text-align:center;color:var(--red);font-size:12px;font-weight:700;margin-top:10px;">${over} overdue — clear on Plans</div>`:''}`;
+}
+
+/* ============ PLANS ============ */
+function renderPlans(){
+  const ventures=['All',...DB.ventures.map(v=>v.name)];
+  const fb=document.getElementById('taskFilters');
+  fb.innerHTML=ventures.map(v=>`<button class="${DB.taskFilter===v?'active':''}" data-f="${esc(v)}">${esc(v)}</button>`).join('');
+  fb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{DB.taskFilter=b.dataset.f;save();renderPlans();});
+  const t=todayStr();
+  const q=((document.getElementById('taskSearch')||{}).value||'').trim().toLowerCase();
+
+  let qt=DB.tasks.slice();
+  if(DB.taskFilter!=='All')qt=qt.filter(x=>x.venture===DB.taskFilter);
+  if(q)qt=qt.filter(x=>(x.title||'').toLowerCase().indexOf(q)>=0);
+  const rank={high:0,med:1,low:2};
+  qt.sort((a,b)=>{if(a.done!==b.done)return a.done?1:-1;const ad=a.due||'9999',bd=b.due||'9999';if(ad!==bd)return ad<bd?-1:1;return (rank[a.prio]??1)-(rank[b.prio]??1);});
+  const qw=document.getElementById('quickWrap');
+  qw.innerHTML=`<div class="card"><h2>Quick Tasks</h2><div id="qtList"></div></div>`;
+  const ql=qw.querySelector('#qtList');
+  ql.innerHTML=qt.length?qt.map(x=>{let dueCls='',dueTxt='';
+    if(x.due){const over=x.due<t,soon=x.due===t;dueCls=over?'over':soon?'soon':'';dueTxt=over?'Overdue':soon?'Today':new Date(x.due+'T00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});}
+    return `<div class="task"><button class="check ${x.done?'on':''}" data-qdone="${x.id}" style="width:26px;height:26px;font-size:14px;margin-top:1px;">✓</button>
+      <div class="body"><div class="t ${x.done?'done':''}" data-qedit="${x.id}">${esc(x.title)}</div>
+        <div class="meta"><span class="prio p-${x.prio}"></span>
+          ${x.venture?`<span class="tag" style="border-color:${vColor(x.venture)};color:${vColor(x.venture)}">${esc(x.venture)}</span>`:''}
+          ${dueTxt?`<span class="due ${dueCls}">${dueTxt}</span>`:''}
+          ${x.repeat&&x.repeat!=='none'?`<span class="tag" style="border-color:var(--gold-soft);color:var(--gold-soft)">🔁 ${x.repeat}</span>`:''}</div></div>
+      <button class="del" data-qedit="${x.id}">✎</button></div>`;}).join(''):
+    `<div class="empty">${q?'No matching tasks.':'No quick tasks here. Tap + Task to add one.'}</div>`;
+  ql.querySelectorAll('[data-qdone]').forEach(b=>b.onclick=()=>{const x=DB.tasks.find(z=>z.id===b.dataset.qdone);if(!x)return;if(!x.done)completeQuickTask(x);else x.done=false;save();renderPlans();});
+  ql.querySelectorAll('[data-qedit]').forEach(b=>b.onclick=()=>openEdit('task',b.dataset.qedit));
+
+  let plans=DB.planners.slice();
+  if(DB.taskFilter!=='All')plans=plans.filter(p=>p.venture===DB.taskFilter);
+  const pc=document.getElementById('plannerList');
+  pc.innerHTML=plans.map(pl=>{const s=plannerStats(pl);const expanded=q?true:!pl.collapsed;
+    const phasesHtml=pl.phases.map((ph,phi)=>{
+      let tasks=ph.tasks;if(q)tasks=tasks.filter(tk=>(tk.t||'').toLowerCase().indexOf(q)>=0);
+      if(q&&!tasks.length)return '';
+      const ps=phaseStats(ph);
+      return `<div class="phase"><div class="phase-h"><span class="pn">${ph.ic||''} ${esc(ph.name)}</span><span class="pc">${ps.done}/${ps.tot} <button class="del" data-addtk="${pl.id}|${phi}" style="font-size:17px;color:var(--gold-soft);padding:0 5px;">+</button></span></div>
+        ${tasks.map(tk=>`<div class="task" data-task="${tk.id}">
+            <button class="check ${tk.done?'on':''}" data-tdone="${pl.id}|${tk.id}" style="width:24px;height:24px;font-size:13px;margin-top:1px;">✓</button>
+            <div class="body" data-tdet="${tk.id}">
+              <div class="t ${tk.done?'done':''}">${esc(tk.t)}</div>
+              <div class="meta"><span class="pri ${tk.p}">${tk.p}</span>${tk.time?`<span class="time">${esc(tk.time)}</span>`:''}${tk.ref?`<span class="ref">${esc(tk.ref)}</span>`:''}</div>
+              ${tk.d?`<div class="det">${esc(tk.d)}</div>`:''}
+            </div>
+            <button class="del" data-deltk="${pl.id}|${tk.id}">×</button></div>`).join('')}</div>`;}).join('');
+    return `<div class="card plan ${expanded?'':'collapsed'}" data-plan="${pl.id}">
+      <div class="plan-head" data-toggleplan="${pl.id}">
+        <div class="plan-ic" style="background:${pl.color}22;border-color:${pl.color}55">${pl.ic}</div>
+        <div class="plan-meta"><div class="plan-name">${esc(pl.name)}</div>
+          <div class="plan-sub">${s.done} of ${s.tot} done · ${s.pct}%</div>
+          <div class="pbar" style="margin-top:6px"><i style="width:${s.pct}%;background:${pl.color}"></i></div></div>
+        <span class="caret">▼</span></div>
+      <div class="plan-body">${phasesHtml}
+        <div style="display:flex;gap:8px;margin-top:14px;"><button class="ghost" data-addphase="${pl.id}" style="flex:1;font-size:12.5px;">+ Phase</button><button class="ghost" data-delplan="${pl.id}" style="flex:0 0 auto;color:var(--red);font-size:12.5px;">Delete plan</button></div>
+      </div></div>`;}).join('')+
+    `<button class="addbtn" id="newPlanBtn" style="width:100%;justify-content:center;margin-top:4px;">+ New plan</button>`;
+
+  pc.querySelectorAll('[data-toggleplan]').forEach(b=>b.onclick=(e)=>{if(e.target.closest('[data-tdone],[data-addtk],[data-deltk],[data-tdet]'))return;
+    const pl=DB.planners.find(p=>p.id===b.dataset.toggleplan);pl.collapsed=!pl.collapsed;save();renderPlans();});
+  pc.querySelectorAll('[data-tdone]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();const a=b.dataset.tdone.split('|'),pid=a[0],tid=a[1];
+    const pl=DB.planners.find(p=>p.id===pid);pl.phases.forEach(ph=>ph.tasks.forEach(tk=>{if(tk.id===tid)tk.done=!tk.done;}));save();renderPlans();});
+  pc.querySelectorAll('[data-tdet]').forEach(b=>b.onclick=(e)=>{if(e.target.closest('[data-tdone],[data-deltk]'))return;b.closest('.task').classList.toggle('open');});
+  pc.querySelectorAll('[data-addtk]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();const a=b.dataset.addtk.split('|');modalPlanTask(a[0],+a[1]);});
+  pc.querySelectorAll('[data-deltk]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();const a=b.dataset.deltk.split('|'),pid=a[0],tid=a[1];
+    if(confirm('Delete this task?')){const pl=DB.planners.find(p=>p.id===pid);pl.phases.forEach(ph=>ph.tasks=ph.tasks.filter(tk=>tk.id!==tid));save();renderPlans();}});
+  pc.querySelectorAll('[data-addphase]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();modalNewPhase(b.dataset.addphase);});
+  pc.querySelectorAll('[data-delplan]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();if(confirm('Delete this entire plan?')){DB.planners=DB.planners.filter(p=>p.id!==b.dataset.delplan);save();renderPlans();}});
+  const npb=pc.querySelector('#newPlanBtn');if(npb)npb.onclick=modalNewPlan;
+}
+
+/* ============ CALENDAR ============ */
+let calY,calM,calSel;
+function renderCalendar(){
+  const now=new Date();
+  if(calY===undefined){calY=now.getFullYear();calM=now.getMonth();calSel=todayStr();}
+  document.getElementById('calMonth').textContent=new Date(calY,calM,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const first=new Date(calY,calM,1).getDay();const days=new Date(calY,calM+1,0).getDate();const t=todayStr();
+  let cells='';for(let i=0;i<first;i++)cells+='<div class="day empty"></div>';
+  for(let d=1;d<=days;d++){const ds=`${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const evs=DB.events.filter(e=>e.date===ds);const dots=evs.slice(0,3).map(()=>'<i></i>').join('');
+    cells+=`<div class="day ${ds===t?'today':''} ${ds===calSel?'sel':''}" data-day="${ds}">${d}${dots?`<div class="ev">${dots}</div>`:''}</div>`;}
+  const grid=document.getElementById('calGrid');grid.innerHTML=cells;
+  grid.querySelectorAll('[data-day]').forEach(c=>c.onclick=()=>{calSel=c.dataset.day;renderCalendar();});
+  const el=document.getElementById('calEvents');
+  const evs=DB.events.filter(e=>e.date===calSel).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  const label=new Date(calSel+'T00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  el.innerHTML=`<div style="font-weight:800;font-size:14px;margin-bottom:4px;color:var(--gold-soft);">${label}</div>`+
+    (evs.length?evs.map(e=>`<div class="evrow"><span class="time">${e.time||'—'}</span><span class="ti" data-editev="${e.id}">${esc(e.title)}</span>
+      <span class="tag" style="border-color:${vColor(e.venture)};color:${vColor(e.venture)}">${esc(e.venture||'')}</span>
+      <button class="del" data-delev="${e.id}">×</button></div>`).join(''):`<div class="empty" style="padding:18px;">No events. Tap + Event to plan something.</div>`);
+  el.querySelectorAll('[data-delev]').forEach(b=>b.onclick=()=>{DB.events=DB.events.filter(e=>e.id!==b.dataset.delev);save();renderCalendar();});
+  el.querySelectorAll('[data-editev]').forEach(b=>b.onclick=()=>openEdit('event',b.dataset.editev));
+}
+document.getElementById('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--;}renderCalendar();};
+document.getElementById('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++;}renderCalendar();};
+document.getElementById('calToday').onclick=()=>{const n=new Date();calY=n.getFullYear();calM=n.getMonth();calSel=todayStr();renderCalendar();};
+
+/* ============ BUSINESS ============ */
+function renderBusiness(){
+  const totRev=DB.ventures.reduce((a,v)=>a+v.revenue.reduce((x,y)=>x+y,0),0);
+  const totExp=DB.ventures.reduce((a,v)=>a+v.expenses.reduce((x,y)=>x+y,0),0);
+  const totMRR=DB.ventures.reduce((a,v)=>a+v.revenue[v.revenue.length-1],0);
+  const totClients=DB.ventures.reduce((a,v)=>a+v.clients[v.clients.length-1],0);
+  const maxRev=Math.max(...DB.ventures.map(v=>v.revenue.reduce((x,y)=>x+y,0)),1);
+  const port=document.getElementById('portfolio');
+  port.innerHTML=`<h2>Portfolio — all ventures</h2>
+    <div class="port">
+      <div class="p"><div class="pv">${fmt$(totRev)}</div><div class="pl">Revenue (12mo)</div></div>
+      <div class="p"><div class="pv ${totRev-totExp>=0?'':'neg'}">${fmt$(totRev-totExp)}</div><div class="pl">Total profit</div></div>
+      <div class="p"><div class="pv">${fmt$(totMRR)}</div><div class="pl">Monthly run-rate</div></div>
+      <div class="p"><div class="pv">${totClients}</div><div class="pl">Clients / customers</div></div>
+    </div>
+    <div class="cmp">${DB.ventures.map(v=>{const r=v.revenue.reduce((x,y)=>x+y,0);
+      return `<div class="cmprow"><span class="nm" style="color:${v.color}">${esc(v.name)}</span>
+        <span class="track"><i style="width:${Math.round(r/maxRev*100)}%;background:${v.color}"></i></span>
+        <span class="val">${fmt$(r)}</span></div>`;}).join('')}</div>`;
+
+  const tb=document.getElementById('vtabs');
+  tb.innerHTML=DB.ventures.map(v=>`<button class="${DB.activeVenture===v.id?'active':''}" style="${DB.activeVenture===v.id?`background:${v.color};border-color:${v.color}`:''}" data-v="${v.id}">${esc(v.name)}</button>`).join('');
+  tb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{DB.activeVenture=b.dataset.v;save();renderBusiness();});
+
+  const v=DB.ventures.find(x=>x.id===DB.activeVenture)||DB.ventures[0];
+  const rev=v.revenue,exp=v.expenses,cl=v.clients;
+  const ytdRev=rev.reduce((a,b)=>a+b,0),ytdExp=exp.reduce((a,b)=>a+b,0);
+  const profit=ytdRev-ytdExp,margin=ytdRev?Math.round(profit/ytdRev*100):0;
+  const mrr=rev[rev.length-1];
+  const clNow=cl[cl.length-1],clPrev=cl[cl.length-2]||0,clDelta=clNow-clPrev;
+  const proj=Math.round(mrr*Math.pow(1+v.growth/100,12));
+  const goalPct=v.goal?Math.min(100,Math.round(ytdRev/v.goal*100)):0;
+
+  const revDelta=mrr-(rev[rev.length-2]||0);
+  const c=document.getElementById('bizCard');
+  c.innerHTML=`
+    <div class="hero">
+      <div><div class="hlbl">Monthly run-rate</div><div class="hval" style="color:${v.color}">${fmt$(mrr)}</div>
+        <div class="hsub ${revDelta>=0?'up':'down'}">${revDelta>=0?'▲':'▼'} ${fmt$(Math.abs(revDelta))} vs last month</div></div>
+      <div class="hgoal">${goalPct}%<span>to goal</span></div>
+    </div>
+    <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+      <div class="kpi"><div class="v">${fmt$(ytdRev)}</div><div class="k">Rev 12mo</div></div>
+      <div class="kpi"><div class="v ${profit>=0?'pos':'neg'}">${fmt$(profit)}</div><div class="k">Profit</div></div>
+      <div class="kpi"><div class="v">${margin}%</div><div class="k">Margin</div></div>
+      <div class="kpi"><div class="v">${clNow}</div><div class="k">${esc(v.unit)}</div><div class="sub ${clDelta>=0?'up':'down'}">${clDelta>=0?'+':''}${clDelta}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:6px;">
+      ${(v.stats||[]).map(s=>`<div class="kpi" style="padding:10px 6px"><div class="v" style="font-size:15px">${esc(s.v)}</div><div class="k">${esc(s.l)}</div></div>`).join('')}
+    </div>
+
+    <div style="background:var(--card-2);border:1px solid var(--line);border-radius:13px;padding:13px 14px;margin:4px 0 12px;">
+      <div class="proj" style="margin-top:0"><span>Total ${esc(v.unit)} now</span><strong class="mono" style="color:${v.color};font-size:17px" id="clVal">${clNow}</strong></div>
+      <input type="range" min="0" max="${Math.max(100,clNow*2)}" value="${clNow}" id="clSlider" style="width:100%;margin-top:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:2px;"><span>0</span><span>${Math.max(100,clNow*2)}</span></div>
+    </div>
+
+    <div class="chartlabel">Revenue vs. expenses · monthly</div>
+    ${barChart(rev,exp,v.color)}
+    <div class="legend"><span><i style="background:${v.color}"></i>Revenue</span><span><i style="background:#e2655f"></i>Expenses</span><span><i style="background:#E4C76B"></i>Profit</span></div>
+
+    <div class="goalwrap">
+      <div class="goalrow"><span>Annual goal</span><strong class="mono">${fmt$(ytdRev)} / ${fmt$(v.goal)}</strong></div>
+      <div class="pbar"><i style="width:${goalPct}%;background:${v.color}"></i></div>
+    </div>
+
+    <div style="border-top:1px solid var(--line);margin:16px 0 0;padding-top:14px;">
+      <div class="chartlabel" style="margin-top:0">Growth simulator</div>
+      <div class="seg" id="projMetric" style="margin-bottom:6px">
+        <button data-m="revenue" class="${(v.projMetric||'revenue')==='revenue'?'on':''}">Revenue</button>
+        <button data-m="count" class="${v.projMetric==='count'?'on':''}">${esc(v.unit.charAt(0).toUpperCase()+v.unit.slice(1))}</button>
+      </div>
+      <div id="projChartWrap"></div>
+      <div class="projbig">
+        <div class="pb"><div class="pbn" id="projNow">—</div><div class="pbl">This month</div></div>
+        <div class="pb"><div class="pbn" id="projBig" style="color:var(--green)">—</div><div class="pbl" id="projSub">—</div></div>
+      </div>
+      <div class="proj"><span>Monthly growth</span><strong class="mono" style="color:var(--gold-soft)" id="growthVal">${v.growth}% / mo</strong></div>
+      <input type="range" min="0" max="30" value="${v.growth}" id="pGrowth" style="width:100%;margin:4px 0 12px;">
+      <div class="proj"><span>Time horizon</span><strong class="mono" style="color:var(--gold-soft)" id="monthVal">+${v.projMonths||12} months</strong></div>
+      <input type="range" min="1" max="24" value="${v.projMonths||12}" id="pMonths" style="width:100%;margin-top:4px;">
+    </div>`;
+  const pg=c.querySelector('#pGrowth'),pm=c.querySelector('#pMonths');
+  pg.oninput=()=>updateProjection(v);pm.oninput=()=>updateProjection(v);
+  c.querySelectorAll('#projMetric button').forEach(b=>b.onclick=()=>{v.projMetric=b.dataset.m;save();
+    c.querySelectorAll('#projMetric button').forEach(x=>x.classList.toggle('on',x===b));updateProjection(v);});
+  const cs=c.querySelector('#clSlider');
+  if(cs){cs.oninput=()=>{const el=c.querySelector('#clVal');if(el)el.textContent=cs.value;};
+    cs.onchange=()=>{v.clients[v.clients.length-1]=+cs.value;save();renderBusiness();};}
+  updateProjection(v);
+}
+function updateProjection(v){
+  const g=+document.getElementById('pGrowth').value;
+  const m=+document.getElementById('pMonths').value;
+  const metric=v.projMetric||'revenue';const isCount=metric==='count';
+  v.growth=g;v.projMonths=m;save();
+  document.getElementById('growthVal').textContent=g+'% / mo';
+  document.getElementById('monthVal').textContent='+'+m+' month'+(m>1?'s':'');
+  const hist=isCount?v.clients:v.revenue;
+  const last=hist[hist.length-1];
+  const projVal=Math.round(last*Math.pow(1+g/100,m));
+  document.getElementById('projNow').textContent=isCount?last.toLocaleString():fmt$(last);
+  document.getElementById('projBig').textContent=isCount?projVal.toLocaleString():fmt$(projVal);
+  document.getElementById('projSub').textContent=(isCount?(v.unit.charAt(0).toUpperCase()+v.unit.slice(1)):'Revenue')+' in +'+m+' mo';
+  document.getElementById('projChartWrap').innerHTML=projChart(hist,m,g,v.color,isCount);
+}
+function niceStep(x){if(!isFinite(x)||x<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;const n=f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10;return n*p;}
+function projChart(hist,projN,growth,color,isCount){
+  const g=growth/100,last=hist[hist.length-1];
+  const proj=[];for(let k=1;k<=projN;k++)proj.push(Math.round(last*Math.pow(1+g,k)));
+  const series=hist.concat(proj);
+  const W=340,H=178,padL=40,padR=10,padT=18,padB=22,n=series.length;
+  const maxV=Math.max(...series,1),step=niceStep(maxV/3),top=Math.ceil(maxV/step)*step;
+  const x0=padL,y0=H-padB,plotW=W-padL-padR,plotH=H-padT-padB;
+  const xs=i=>x0+i*(plotW/(n-1)),ys=val=>y0-(val/top)*plotH;
+  const fmtY=q=>isCount?(q>=1000?(q/1000).toFixed(q>=10000?0:1)+'k':''+q):fmt$(q);
+  let grid='';for(let q=0;q<=top+1e-9;q+=step){const y=ys(q).toFixed(1);
+    grid+=`<line x1="${x0}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#2b3a5c" opacity=".4"/>`;
+    grid+=`<text x="${x0-5}" y="${(+y+3).toFixed(1)}" fill="#9fb0cc" font-size="8" text-anchor="end">${fmtY(q)}</text>`;}
+  let hp='';for(let i=0;i<hist.length;i++)hp+=`${xs(i).toFixed(1)},${ys(series[i]).toFixed(1)} `;
+  let pp='';for(let i=hist.length-1;i<n;i++)pp+=`${xs(i).toFixed(1)},${ys(series[i]).toFixed(1)} `;
+  const histArea=`${xs(0).toFixed(1)},${y0} ${hp}${xs(hist.length-1).toFixed(1)},${y0}`;
+  const projArea=`${xs(hist.length-1).toFixed(1)},${y0} ${pp}${xs(n-1).toFixed(1)},${y0}`;
+  const divX=xs(hist.length-1).toFixed(1),fx=xs(n-1).toFixed(1),fy=ys(series[n-1]).toFixed(1);
+  const fval=isCount?series[n-1].toLocaleString():fmt$(series[n-1]);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:2px;">${grid}
+    <line x1="${divX}" y1="${padT-4}" x2="${divX}" y2="${y0}" stroke="#9fb0cc" stroke-dasharray="3 3" opacity=".5"/>
+    <polygon points="${histArea}" fill="${color}" opacity=".15"/><polygon points="${projArea}" fill="${color}" opacity=".06"/>
+    <polyline points="${hp}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round"/>
+    <polyline points="${pp}" fill="none" stroke="${color}" stroke-width="2.4" stroke-dasharray="5 4" stroke-linejoin="round" opacity=".9"/>
+    <circle cx="${fx}" cy="${fy}" r="3.6" fill="${color}"/>
+    <text x="${fx}" y="${(+fy-6).toFixed(1)}" fill="${color}" font-size="9.5" font-weight="700" text-anchor="end">${fval}</text>
+    <text x="${divX}" y="${y0+13}" fill="#9fb0cc" font-size="8" text-anchor="middle">now</text>
+    <text x="${(W-padR).toFixed(1)}" y="${y0+13}" fill="${color}" font-size="8" font-weight="700" text-anchor="end">+${projN}mo</text></svg>`;
+}
+function barChart(rev,exp,color){
+  const W=340,H=196,padL=40,padR=8,padT=20,padB=24,n=rev.length;
+  const maxV=Math.max(...rev,...exp,1),step=niceStep(maxV/3),top=Math.ceil(maxV/step)*step;
+  const x0=padL,y0=H-padB,plotW=W-padL-padR,plotH=H-padT-padB,bw=plotW/n;
+  const ys=val=>y0-(val/top)*plotH;
+  const months=['J','F','M','A','M','J','J','A','S','O','N','D'];
+  let grid='';for(let q=0;q<=top+1e-9;q+=step){const y=ys(q).toFixed(1);
+    grid+=`<line x1="${x0}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#2b3a5c" opacity=".45"/>`;
+    grid+=`<text x="${x0-5}" y="${(+y+3).toFixed(1)}" fill="#9fb0cc" font-size="8.5" text-anchor="end">${fmt$(q)}</text>`;}
+  let bars='',mlab='';for(let i=0;i<n;i++){const cx=x0+i*bw,last=i===n-1;
+    bars+=`<rect x="${(cx+bw*0.2).toFixed(1)}" y="${ys(rev[i]).toFixed(1)}" width="${(bw*0.28).toFixed(1)}" height="${(y0-ys(rev[i])).toFixed(1)}" rx="1.5" fill="${color}" opacity="${last?1:0.85}"/>`;
+    bars+=`<rect x="${(cx+bw*0.52).toFixed(1)}" y="${ys(exp[i]).toFixed(1)}" width="${(bw*0.28).toFixed(1)}" height="${(y0-ys(exp[i])).toFixed(1)}" rx="1.5" fill="#e2655f" opacity=".8"/>`;
+    mlab+=`<text x="${(cx+bw*0.5).toFixed(1)}" y="${H-7}" fill="${last?color:'#9fb0cc'}" font-size="8" font-weight="${last?700:400}" text-anchor="middle">${months[i%12]}</text>`;}
+  let pts='';for(let i=0;i<n;i++){const p=Math.max(0,rev[i]-exp[i]);pts+=`${(x0+i*bw+bw*0.5).toFixed(1)},${ys(p).toFixed(1)} `;}
+  const lx=(x0+(n-1)*bw+bw*0.34).toFixed(1);
+  const lbl=`<text x="${lx}" y="${(ys(rev[n-1])-5).toFixed(1)}" fill="${color}" font-size="9" font-weight="700" text-anchor="middle">${fmt$(rev[n-1])}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:4px;">${grid}${bars}
+    <polyline points="${pts}" fill="none" stroke="#E4C76B" stroke-width="2" stroke-linejoin="round"/>${lbl}${mlab}</svg>`;
+}
+function lineChart(arr,color){
+  const W=320,H=120,pad=18,n=arr.length;const max=Math.max(...arr,1);
+  const xs=i=>pad+i*((W-pad*2)/(n-1));const ys=val=>H-pad-(val/max)*(H-pad*2);
+  let pts='';for(let i=0;i<n;i++)pts+=`${xs(i).toFixed(1)},${ys(arr[i]).toFixed(1)} `;
+  const area=`${pad},${H-pad} ${pts}${(W-pad)},${H-pad}`;
+  let dots='';for(let i=0;i<n;i++)dots+=`<circle cx="${xs(i).toFixed(1)}" cy="${ys(arr[i]).toFixed(1)}" r="2.2" fill="${color}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:4px;">
+    <line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#2b3a5c"/>
+    <polygon points="${area}" fill="${color}" opacity=".12"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg>`;
+}
+
+/* ============ MODALS ============ */
+const root=document.getElementById('modalRoot');
+function closeModal(){root.innerHTML='';}
+const VENTURE_OPTS=()=>['Personal',...DB.ventures.map(v=>v.name)];
+function openAdd(type){if(type==='habit')return modalHabit();if(type==='task')return modalTask();if(type==='event')return modalEvent();}
+function openEdit(kind,id){
+  if(kind==='habit')return modalHabit(DB.habits.find(h=>h.id===id));
+  if(kind==='task')return modalTask(DB.tasks.find(t=>t.id===id));
+  if(kind==='event')return modalEvent(null,DB.events.find(e=>e.id===id));
+}
+function shell(title,inner,onsave,onDelete){
+  root.innerHTML=`<div class="modal"><div class="sheet"><h3>${title}</h3>${inner}
+    <div class="sheet-actions">${onDelete?'<button class="cancel" id="mDel" style="color:var(--red);flex:0 0 auto;padding-left:16px;padding-right:16px;">Delete</button>':''}<button class="cancel">Cancel</button><button class="save">Save</button></div></div></div>`;
+  root.querySelector('.modal').onclick=e=>{if(e.target.classList.contains('modal'))closeModal();};
+  root.querySelector('.cancel').onclick=closeModal;root.querySelector('.save').onclick=onsave;
+  const dl=root.querySelector('#mDel');if(dl&&onDelete)dl.onclick=onDelete;
+}
+function ventureSelect(id,cur){return `<select id="${id}">${VENTURE_OPTS().map(v=>`<option ${v===cur?'selected':''}>${v}</option>`).join('')}</select>`;}
+let _hsched='daily';
+function modalHabit(h){
+  const edit=!!h;_hsched=edit?(h.sched||'daily'):'daily';
+  const custom=Array.isArray(_hsched);const D=['S','M','T','W','T','F','S'];
+  shell(edit?'Edit Habit':'New Habit',
+   `<div class="field"><label>Habit / routine</label><input id="hName" value="${edit?esc(h.name):''}" placeholder="e.g. Morning planning"></div>
+    <div class="field"><label>Schedule</label><div class="seg" id="hSeg">
+      <button data-s="daily" class="${_hsched==='daily'?'on':''}">Daily</button>
+      <button data-s="weekdays" class="${_hsched==='weekdays'?'on':''}">Weekdays</button>
+      <button data-s="custom" class="${custom?'on':''}">Custom</button></div>
+      <div id="hDays" style="display:${custom?'flex':'none'};gap:6px;margin-top:9px;">${D.map((d,i)=>`<button class="dayb ${custom&&_hsched.indexOf(i)>=0?'on':''}" data-d="${i}">${d}</button>`).join('')}</div></div>`,
+   ()=>{const n=document.getElementById('hName').value.trim();if(!n)return;
+     let sched=_hsched;if(Array.isArray(sched)&&!sched.length)sched='daily';
+     if(edit){h.name=n;h.sched=sched;}else{DB.habits.push({id:uid(),name:n,history:{},sched:sched});}
+     save();closeModal();go('home');},
+   edit?()=>{if(confirm('Delete this habit?')){DB.habits=DB.habits.filter(x=>x.id!==h.id);save();closeModal();go('home');}}:null);
+  root.querySelectorAll('#hSeg button').forEach(b=>b.onclick=()=>{
+    root.querySelectorAll('#hSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    const s=b.dataset.s;
+    if(s==='custom'){if(!Array.isArray(_hsched))_hsched=[];document.getElementById('hDays').style.display='flex';}
+    else{_hsched=s;document.getElementById('hDays').style.display='none';}});
+  root.querySelectorAll('#hDays .dayb').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;
+    if(!Array.isArray(_hsched))_hsched=[];const k=_hsched.indexOf(i);if(k>=0)_hsched.splice(k,1);else _hsched.push(i);b.classList.toggle('on');});
+}
+let _prio='med';
+function modalTask(x){
+  const edit=!!x;_prio=edit?x.prio:'med';const rep=edit?(x.repeat||'none'):'none';
+  shell(edit?'Edit Task':'New Quick Task',
+   `<div class="field"><label>Task</label><input id="tTitle" value="${edit?esc(x.title):''}" placeholder="What needs doing?"></div>
+    <div class="field"><label>Venture</label>${ventureSelect('tVenture',edit?x.venture:'')}</div>
+    <div class="field"><label>Priority</label><div class="seg" id="tPrio"><button data-p="high" class="${_prio==='high'?'on':''}">High</button><button data-p="med" class="${_prio==='med'?'on':''}">Medium</button><button data-p="low" class="${_prio==='low'?'on':''}">Low</button></div></div>
+    <div class="grid2"><div class="field"><label>Due date</label><input type="date" id="tDue" value="${edit?(x.due||''):''}"></div>
+    <div class="field"><label>Repeat</label><select id="tRep"><option value="none" ${rep==='none'?'selected':''}>None</option><option value="daily" ${rep==='daily'?'selected':''}>Daily</option><option value="weekly" ${rep==='weekly'?'selected':''}>Weekly</option><option value="monthly" ${rep==='monthly'?'selected':''}>Monthly</option></select></div></div>`,
+   ()=>{const t=document.getElementById('tTitle').value.trim();if(!t)return;
+     const data={title:t,venture:document.getElementById('tVenture').value,prio:_prio,due:document.getElementById('tDue').value,repeat:document.getElementById('tRep').value};
+     if(edit){Object.assign(x,data);}else{DB.tasks.push(Object.assign({id:uid(),done:false},data));}
+     save();closeModal();go('tasks');},
+   edit?()=>{if(confirm('Delete this task?')){DB.tasks=DB.tasks.filter(z=>z.id!==x.id);save();closeModal();go('tasks');}}:null);
+  root.querySelectorAll('#tPrio button').forEach(b=>b.onclick=()=>{root.querySelectorAll('#tPrio button').forEach(z=>z.classList.remove('on'));b.classList.add('on');_prio=b.dataset.p;});
+}
+function modalEvent(d0,ev){
+  const edit=!!ev;const d=edit?ev.date:((typeof calSel!=='undefined'&&calSel)?calSel:todayStr());
+  shell(edit?'Edit Event':'New Event',
+   `<div class="field"><label>Event</label><input id="eTitle" value="${edit?esc(ev.title):''}" placeholder="Meeting, call, deadline…"></div>
+    <div class="grid2"><div class="field"><label>Date</label><input type="date" id="eDate" value="${d}"></div><div class="field"><label>Time</label><input type="time" id="eTime" value="${edit?(ev.time||''):''}"></div></div>
+    <div class="field"><label>Venture</label>${ventureSelect('eVenture',edit?ev.venture:'')}</div>`,
+   ()=>{const t=document.getElementById('eTitle').value.trim();if(!t)return;
+     const data={title:t,date:document.getElementById('eDate').value,time:document.getElementById('eTime').value,venture:document.getElementById('eVenture').value};
+     if(edit){Object.assign(ev,data);}else{DB.events.push(Object.assign({id:uid()},data));}
+     save();closeModal();go('calendar');},
+   edit?()=>{if(confirm('Delete this event?')){DB.events=DB.events.filter(z=>z.id!==ev.id);save();closeModal();go('calendar');}}:null);
+}
+function modalPlanTask(pid,phi){
+  let pr='P1';
+  shell('Add Task',
+   `<div class="field"><label>Task</label><input id="ptT" placeholder="What needs doing?"></div>
+    <div class="field"><label>Priority</label><div class="seg" id="ptP"><button data-p="P0">P0</button><button data-p="P1" class="on">P1</button><button data-p="P2">P2</button></div></div>
+    <div class="field"><label>Note (optional)</label><textarea id="ptD" rows="2"></textarea></div>`,
+   ()=>{const t=document.getElementById('ptT').value.trim();if(!t)return;
+     const pl=DB.planners.find(p=>p.id===pid);if(!pl||!pl.phases[phi])return;
+     pl.phases[phi].tasks.push({id:uid(),t:t,p:pr,time:'',ref:'',d:document.getElementById('ptD').value.trim(),done:false});
+     save();closeModal();renderPlans();});
+  root.querySelectorAll('#ptP button').forEach(b=>b.onclick=()=>{root.querySelectorAll('#ptP button').forEach(z=>z.classList.remove('on'));b.classList.add('on');pr=b.dataset.p;});
+}
+function modalNewPhase(pid){
+  shell('New Phase',`<div class="field"><label>Phase name</label><input id="phN" placeholder="e.g. Launch week"></div>`,
+   ()=>{const n=document.getElementById('phN').value.trim();if(!n)return;
+     const pl=DB.planners.find(p=>p.id===pid);if(!pl)return;pl.phases.push({name:n,ic:'',tasks:[]});save();closeModal();renderPlans();});
+}
+function modalNewPlan(){
+  shell('New Plan',
+   `<div class="field"><label>Plan name</label><input id="plN" placeholder="e.g. Q3 Marketing Push"></div>
+    <div class="field"><label>Venture</label>${ventureSelect('plV','')}</div>`,
+   ()=>{const n=document.getElementById('plN').value.trim();if(!n)return;
+     const ven=document.getElementById('plV').value,vc=vColor(ven);
+     DB.planners.push({id:uid(),name:n,venture:ven,ic:'📋',color:vc==='#9fb0cc'?'#C9A227':vc,collapsed:false,phases:[{name:'Tasks',ic:'',tasks:[]}]});
+     save();closeModal();renderPlans();});
+}
+document.getElementById('editBiz').onclick=()=>openVentureEdit();
+function openVentureEdit(){const v=DB.ventures.find(x=>x.id===DB.activeVenture)||DB.ventures[0];
+  shell(`Edit — ${esc(v.name)}`,
+  `<div class="field"><label>Revenue by month (12, comma-separated)</label><textarea id="vRev" rows="2">${v.revenue.join(', ')}</textarea></div>
+   <div class="field"><label>Expenses by month (12, comma-separated)</label><textarea id="vExp" rows="2">${v.expenses.join(', ')}</textarea></div>
+   <div class="field"><label>${esc(v.unit.charAt(0).toUpperCase()+v.unit.slice(1))} by month (12, comma-separated)</label><textarea id="vCl" rows="2">${v.clients.join(', ')}</textarea></div>
+   <div class="field"><label>Annual revenue goal ($)</label><input id="vGoal" type="number" value="${v.goal}"></div>
+   <div style="font-size:12px;color:var(--muted);margin-top:-4px;">Drop in your real numbers as the year fills in — blank months can be 0.</div>`,
+  ()=>{const parse=s=>{const a=s.split(',').map(x=>+x.trim()||0).slice(0,12);while(a.length<12)a.push(0);return a;};
+    v.revenue=parse(document.getElementById('vRev').value);v.expenses=parse(document.getElementById('vExp').value);
+    v.clients=parse(document.getElementById('vCl').value);v.goal=+document.getElementById('vGoal').value||v.goal;
+    save();closeModal();renderBusiness();});}
+
+/* ============ BACKUP ============ */
+function backupMsg(t){const el=document.getElementById('backupMsg');if(el)el.textContent=t;}
+function exportData(){
+  try{
+    const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download='command-center-backup-'+todayStr()+'.json';
+    document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1500);
+    backupMsg('Backup downloaded ✓ — '+todayStr());
+  }catch(e){backupMsg('Export failed: '+e.message);}
+}
+function importData(file){
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const obj=JSON.parse(r.result);
+    if(!obj||typeof obj!=='object'||!(obj.ventures||obj.planners||obj.tasks||obj.habits))throw new Error('not a Command Center backup');
+    if(!confirm('Replace ALL current data with this backup? This cannot be undone.'))return;
+    DB=obj;
+    ['habits','tasks','events','planners','ventures'].forEach(k=>{if(!DB[k])DB[k]=JSON.parse(JSON.stringify(SEED[k]));});
+    if(!DB.taskFilter)DB.taskFilter='All';
+    if(!DB.activeVenture)DB.activeVenture=(DB.ventures[0]&&DB.ventures[0].id)||'pb';
+    save();go('home');backupMsg('Backup restored ✓');
+  }catch(e){backupMsg('Import failed: '+e.message);}};
+  r.onerror=()=>backupMsg('Could not read that file');
+  r.readAsText(file);
+}
+function openSettings(){
+  const rem=DB.settings&&DB.settings.reminders;
+  shell('Settings',
+   `<div class="field"><label>Backup</label>
+     <div style="display:flex;gap:10px;"><button class="addbtn" id="sExport" style="flex:1;justify-content:center;">⬇ Export</button><button class="ghost" id="sImport" style="flex:1;text-align:center;font-weight:700;">⬆ Import</button></div>
+     <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+     <div id="backupMsg" style="font-size:12.5px;color:var(--gold-soft);margin-top:8px;min-height:14px;"></div></div>
+    <div class="field"><label>Daily reminders</label>
+     <button class="ghost" id="sRemind" style="width:100%;text-align:left;">${rem?'✓ Reminders on':'Enable reminders'}</button>
+     <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">A heads-up of what's due when you open the app.</div></div>
+    <div class="field"><label>Danger zone</label>
+     <button class="ghost" id="sReset" style="width:100%;color:var(--red);">Reset all data</button></div>
+    <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:2px;">Command Center · stored on this device</div>`,
+   ()=>closeModal());
+  document.getElementById('sExport').onclick=exportData;
+  document.getElementById('sImport').onclick=()=>document.getElementById('importFile').click();
+  document.getElementById('importFile').onchange=e=>{if(e.target.files&&e.target.files[0])importData(e.target.files[0]);e.target.value='';};
+  document.getElementById('sRemind').onclick=requestReminders;
+  document.getElementById('sReset').onclick=()=>{if(confirm('Erase ALL data and start fresh? This cannot be undone.')){localStorage.removeItem(KEY);location.reload();}};
+}
+function requestReminders(){
+  if(!('Notification' in window)){alert('Notifications are not supported on this device/browser.');return;}
+  Notification.requestPermission().then(p=>{if(!DB.settings)DB.settings={};DB.settings.reminders=(p==='granted');save();
+    const b=document.getElementById('sRemind');if(b)b.textContent=DB.settings.reminders?'✓ Reminders on':'Enable reminders';
+    if(DB.settings.reminders)notifyDue();});
+}
+function notifyDue(){
+  try{if(!('Notification' in window)||Notification.permission!=='granted'||!(DB.settings&&DB.settings.reminders))return;
+    const t=todayStr();const due=DB.tasks.filter(x=>!x.done&&x.due&&x.due<=t).length;const ev=DB.events.filter(e=>e.date===t).length;
+    if(due||ev)new Notification('Command Center',{body:due+' task'+(due!==1?'s':'')+' due · '+ev+' event'+(ev!==1?'s':'')+' today',icon:'icon.svg'});
+  }catch(e){}
+}
+
+/* ============ BOOT ============ */
+load();go('home');
+const _ts=document.getElementById('taskSearch');if(_ts)_ts.oninput=()=>{if(current==='tasks')renderPlans();};
+document.getElementById('settingsBtn').onclick=openSettings;
+notifyDue();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
