@@ -482,6 +482,7 @@ function load(){
   catch(e){DB=JSON.parse(JSON.stringify(SEED));}
   ['habits','tasks','events','planners','ventures'].forEach(k=>{if(!DB[k])DB[k]=JSON.parse(JSON.stringify(SEED[k]));});
   if(!DB._clientsZeroed){DB.ventures.forEach(v=>{if(Array.isArray(v.clients))v.clients=v.clients.map(()=>0);});DB._clientsZeroed=true;}
+  if(!DB._revPerInit){var RP={as:2000,tr:800,rb:100,pb:0};DB.ventures.forEach(v=>{if(v.revPer===undefined)v.revPer=(RP[v.id]!==undefined?RP[v.id]:0);});DB._revPerInit=true;}
   DB.habits.forEach(h=>{if(h.sched===undefined)h.sched='daily';});
   DB.tasks.forEach(x=>{if(x.repeat===undefined)x.repeat='none';});
   if(!DB.settings)DB.settings={reminders:false};
@@ -699,12 +700,13 @@ document.getElementById('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++
 document.getElementById('calToday').onclick=()=>{const n=new Date();calY=n.getFullYear();calM=n.getMonth();calSel=todayStr();renderCalendar();};
 
 /* ============ BUSINESS ============ */
+function vRevArr(v){return (v.revPer||0)>0?v.clients.map(c=>Math.round(c*v.revPer)):v.revenue;}
 function renderBusiness(){
-  const totRev=DB.ventures.reduce((a,v)=>a+v.revenue.reduce((x,y)=>x+y,0),0);
+  const totRev=DB.ventures.reduce((a,v)=>a+vRevArr(v).reduce((x,y)=>x+y,0),0);
   const totExp=DB.ventures.reduce((a,v)=>a+v.expenses.reduce((x,y)=>x+y,0),0);
-  const totMRR=DB.ventures.reduce((a,v)=>a+v.revenue[v.revenue.length-1],0);
+  const totMRR=DB.ventures.reduce((a,v)=>a+(vRevArr(v).slice(-1)[0]||0),0);
   const totClients=DB.ventures.reduce((a,v)=>a+v.clients[v.clients.length-1],0);
-  const maxRev=Math.max(...DB.ventures.map(v=>v.revenue.reduce((x,y)=>x+y,0)),1);
+  const maxRev=Math.max(...DB.ventures.map(v=>vRevArr(v).reduce((x,y)=>x+y,0)),1);
   const port=document.getElementById('portfolio');
   port.innerHTML=`<h2>Portfolio — all ventures</h2>
     <div class="port">
@@ -713,7 +715,7 @@ function renderBusiness(){
       <div class="p"><div class="pv">${fmt$(totMRR)}</div><div class="pl">Monthly run-rate</div></div>
       <div class="p"><div class="pv">${totClients}</div><div class="pl">Clients / customers</div></div>
     </div>
-    <div class="cmp">${DB.ventures.map(v=>{const r=v.revenue.reduce((x,y)=>x+y,0);
+    <div class="cmp">${DB.ventures.map(v=>{const r=vRevArr(v).reduce((x,y)=>x+y,0);
       return `<div class="cmprow"><span class="nm" style="color:${v.color}">${esc(v.name)}</span>
         <span class="track"><i style="width:${Math.round(r/maxRev*100)}%;background:${v.color}"></i></span>
         <span class="val">${fmt$(r)}</span></div>`;}).join('')}</div>`;
@@ -723,7 +725,7 @@ function renderBusiness(){
   tb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{DB.activeVenture=b.dataset.v;save();renderBusiness();});
 
   const v=DB.ventures.find(x=>x.id===DB.activeVenture)||DB.ventures[0];
-  const rev=v.revenue,exp=v.expenses,cl=v.clients;
+  const cl=v.clients;const rev=vRevArr(v);const exp=v.expenses;
   const ytdRev=rev.reduce((a,b)=>a+b,0),ytdExp=exp.reduce((a,b)=>a+b,0);
   const profit=ytdRev-ytdExp,margin=ytdRev?Math.round(profit/ytdRev*100):0;
   const mrr=rev[rev.length-1];
@@ -753,6 +755,8 @@ function renderBusiness(){
       <div class="proj" style="margin-top:0"><span>Total ${esc(v.unit)} now</span><strong class="mono" style="color:${v.color};font-size:17px" id="clVal">${clNow}</strong></div>
       <input type="range" min="0" max="${Math.max(100,clNow*2)}" value="${clNow}" id="clSlider" style="width:100%;margin-top:8px;">
       <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:2px;"><span>0</span><span>${Math.max(100,clNow*2)}</span></div>
+      <div class="proj" style="margin-top:13px;border-top:1px solid var(--line);padding-top:12px;"><span>Revenue per ${esc(v.unit.replace(/s$/,''))} / mo</span><strong class="mono" style="color:${v.color}">$<input type="number" min="0" id="revPer" value="${v.revPer||0}" style="width:74px;background:var(--card-3);border:1px solid var(--line);border-radius:8px;padding:5px 7px;color:var(--ink);font-weight:700;text-align:right;font-size:14px;"></strong></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4;">${(v.revPer||0)>0?`Linked: ${clNow} \u00d7 $${v.revPer} = ${fmt$(clNow*v.revPer)}/mo \u2014 charts &amp; revenue follow your ${esc(v.unit)}. Set 0 for manual revenue.`:`Set a $ value to link revenue to your ${esc(v.unit)} count. 0 = manual revenue.`}</div>
     </div>
 
     <div class="chartlabel">Revenue vs. expenses · monthly</div>
@@ -787,6 +791,7 @@ function renderBusiness(){
   const cs=c.querySelector('#clSlider');
   if(cs){cs.oninput=()=>{const el=c.querySelector('#clVal');if(el)el.textContent=cs.value;};
     cs.onchange=()=>{v.clients[v.clients.length-1]=+cs.value;save();renderBusiness();};}
+  const rp=c.querySelector('#revPer');if(rp)rp.onchange=()=>{v.revPer=Math.max(0,+rp.value||0);save();renderBusiness();};
   updateProjection(v);
 }
 function updateProjection(v){
@@ -796,7 +801,7 @@ function updateProjection(v){
   v.growth=g;v.projMonths=m;save();
   document.getElementById('growthVal').textContent=g+'% / mo';
   document.getElementById('monthVal').textContent='+'+m+' month'+(m>1?'s':'');
-  const hist=isCount?v.clients:v.revenue;
+  const hist=isCount?v.clients:vRevArr(v);
   const last=hist[hist.length-1];
   const projVal=Math.round(last*Math.pow(1+g/100,m));
   document.getElementById('projNow').textContent=isCount?last.toLocaleString():fmt$(last);
@@ -967,10 +972,12 @@ function openVentureEdit(){const v=DB.ventures.find(x=>x.id===DB.activeVenture)|
    <div class="field"><label>Expenses by month (12, comma-separated)</label><textarea id="vExp" rows="2">${v.expenses.join(', ')}</textarea></div>
    <div class="field"><label>${esc(v.unit.charAt(0).toUpperCase()+v.unit.slice(1))} by month (12, comma-separated)</label><textarea id="vCl" rows="2">${v.clients.join(', ')}</textarea></div>
    <div class="field"><label>Annual revenue goal ($)</label><input id="vGoal" type="number" value="${v.goal}"></div>
+   <div class="field"><label>Revenue per ${esc(v.unit.replace(/s$/,''))} / mo ($ \u2014 0 = manual revenue)</label><input id="vRevPer" type="number" value="${v.revPer||0}"></div>
    <div style="font-size:12px;color:var(--muted);margin-top:-4px;">Drop in your real numbers as the year fills in — blank months can be 0.</div>`,
   ()=>{const parse=s=>{const a=s.split(',').map(x=>+x.trim()||0).slice(0,12);while(a.length<12)a.push(0);return a;};
     v.revenue=parse(document.getElementById('vRev').value);v.expenses=parse(document.getElementById('vExp').value);
     v.clients=parse(document.getElementById('vCl').value);v.goal=+document.getElementById('vGoal').value||v.goal;
+    v.revPer=Math.max(0,+document.getElementById('vRevPer').value||0);
     save();closeModal();renderBusiness();});}
 
 /* ============ BACKUP ============ */
