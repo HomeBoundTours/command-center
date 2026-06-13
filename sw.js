@@ -1,5 +1,5 @@
 // Command Center service worker — offline-first cache
-const CACHE = 'command-center-v3';
+const CACHE = 'command-center-v6';
 const ASSETS = [
   './',
   './index.html',
