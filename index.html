@@ -483,6 +483,8 @@ function load(){
   ['habits','tasks','events','planners','ventures'].forEach(k=>{if(!DB[k])DB[k]=JSON.parse(JSON.stringify(SEED[k]));});
   if(!DB._clientsZeroed){DB.ventures.forEach(v=>{if(Array.isArray(v.clients))v.clients=v.clients.map(()=>0);});DB._clientsZeroed=true;}
   if(!DB._revPerInit){var RP={as:2000,tr:800,rb:100,pb:0};DB.ventures.forEach(v=>{if(v.revPer===undefined)v.revPer=(RP[v.id]!==undefined?RP[v.id]:0);});DB._revPerInit=true;}
+  if(!DB._zeroBaseline){DB.ventures.forEach(v=>{if(Array.isArray(v.revenue))v.revenue=v.revenue.map(()=>0);if(Array.isArray(v.expenses))v.expenses=v.expenses.map(()=>0);});DB._zeroBaseline=true;}
+  DB.ventures.forEach(v=>{if(!Array.isArray(v.expenseItems))v.expenseItems=[];});
   DB.habits.forEach(h=>{if(h.sched===undefined)h.sched='daily';});
   DB.tasks.forEach(x=>{if(x.repeat===undefined)x.repeat='none';});
   if(!DB.settings)DB.settings={reminders:false};
@@ -701,9 +703,11 @@ document.getElementById('calToday').onclick=()=>{const n=new Date();calY=n.getFu
 
 /* ============ BUSINESS ============ */
 function vRevArr(v){return (v.revPer||0)>0?v.clients.map(c=>Math.round(c*v.revPer)):v.revenue;}
+function expMonthly(it){return (it.per==='day')?(+it.amt||0)*30.4:(+it.amt||0);}
+function vExpArr(v){const items=v.expenseItems||[];if(items.length){const m=Math.round(items.reduce((a,x)=>a+expMonthly(x),0));const arr=(v.expenses||[]).slice();while(arr.length<12)arr.push(0);arr[arr.length-1]=m;return arr;}return v.expenses;}
 function renderBusiness(){
   const totRev=DB.ventures.reduce((a,v)=>a+vRevArr(v).reduce((x,y)=>x+y,0),0);
-  const totExp=DB.ventures.reduce((a,v)=>a+v.expenses.reduce((x,y)=>x+y,0),0);
+  const totExp=DB.ventures.reduce((a,v)=>a+vExpArr(v).reduce((x,y)=>x+y,0),0);
   const totMRR=DB.ventures.reduce((a,v)=>a+(vRevArr(v).slice(-1)[0]||0),0);
   const totClients=DB.ventures.reduce((a,v)=>a+v.clients[v.clients.length-1],0);
   const maxRev=Math.max(...DB.ventures.map(v=>vRevArr(v).reduce((x,y)=>x+y,0)),1);
@@ -725,7 +729,7 @@ function renderBusiness(){
   tb.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{DB.activeVenture=b.dataset.v;save();renderBusiness();});
 
   const v=DB.ventures.find(x=>x.id===DB.activeVenture)||DB.ventures[0];
-  const cl=v.clients;const rev=vRevArr(v);const exp=v.expenses;
+  const cl=v.clients;const rev=vRevArr(v);const exp=vExpArr(v);const expItems=v.expenseItems||[];const expMo=Math.round(expItems.reduce((a,x)=>a+expMonthly(x),0));const expDay=expItems.filter(x=>x.per==='day').reduce((a,x)=>a+(+x.amt||0),0);
   const ytdRev=rev.reduce((a,b)=>a+b,0),ytdExp=exp.reduce((a,b)=>a+b,0);
   const profit=ytdRev-ytdExp,margin=ytdRev?Math.round(profit/ytdRev*100):0;
   const mrr=rev[rev.length-1];
@@ -757,6 +761,13 @@ function renderBusiness(){
       <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:2px;"><span>0</span><span>${Math.max(100,clNow*2)}</span></div>
       <div class="proj" style="margin-top:13px;border-top:1px solid var(--line);padding-top:12px;"><span>Revenue per ${esc(v.unit.replace(/s$/,''))} / mo</span><strong class="mono" style="color:${v.color}">$<input type="number" min="0" id="revPer" value="${v.revPer||0}" style="width:74px;background:var(--card-3);border:1px solid var(--line);border-radius:8px;padding:5px 7px;color:var(--ink);font-weight:700;text-align:right;font-size:14px;"></strong></div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4;">${(v.revPer||0)>0?`Linked: ${clNow} \u00d7 $${v.revPer} = ${fmt$(clNow*v.revPer)}/mo \u2014 charts &amp; revenue follow your ${esc(v.unit)}. Set 0 for manual revenue.`:`Set a $ value to link revenue to your ${esc(v.unit)} count. 0 = manual revenue.`}</div>
+    </div>
+
+    <div style="background:var(--card-2);border:1px solid var(--line);border-radius:13px;padding:13px 14px;margin:4px 0 12px;">
+      <div class="proj" style="margin-top:0"><span>Expenses</span><strong class="mono" style="color:var(--red);font-size:16px">${fmt$(expMo)}/mo</strong></div>
+      ${expDay>0?`<div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Daily spend <strong style="color:var(--gold-soft)">${fmt$(expDay)}/day</strong> — rolls into monthly</div>`:''}
+      <div style="margin-top:9px;">${expItems.length?expItems.map(it=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px;"><span style="flex:1;" data-editexp="${it.id}">${esc(it.name)}</span><span class="mono" style="color:var(--muted)">${fmt$(it.amt)}/${it.per==='day'?'day':'mo'}</span><button class="del" data-delexp="${it.id}">×</button></div>`).join(''):'<div style="font-size:12px;color:var(--muted);padding:4px 0;">No expenses yet — add your real costs (daily ad spend, software, VA…).</div>'}</div>
+      <button class="ghost" id="addExpBtn" style="width:100%;margin-top:10px;font-size:13px;">+ Add expense</button>
     </div>
 
     <div class="chartlabel">Revenue vs. expenses · monthly</div>
@@ -792,6 +803,9 @@ function renderBusiness(){
   if(cs){cs.oninput=()=>{const el=c.querySelector('#clVal');if(el)el.textContent=cs.value;};
     cs.onchange=()=>{v.clients[v.clients.length-1]=+cs.value;save();renderBusiness();};}
   const rp=c.querySelector('#revPer');if(rp)rp.onchange=()=>{v.revPer=Math.max(0,+rp.value||0);save();renderBusiness();};
+  const aeb=c.querySelector('#addExpBtn');if(aeb)aeb.onclick=()=>modalExpense(v.id);
+  c.querySelectorAll('[data-editexp]').forEach(b=>b.onclick=()=>modalExpense(v.id,b.dataset.editexp));
+  c.querySelectorAll('[data-delexp]').forEach(b=>b.onclick=()=>{if(confirm('Remove this expense?')){v.expenseItems=(v.expenseItems||[]).filter(x=>x.id!==b.dataset.delexp);save();renderBusiness();}});
   updateProjection(v);
 }
 function updateProjection(v){
@@ -967,17 +981,18 @@ function modalNewPlan(){
 }
 document.getElementById('editBiz').onclick=()=>openVentureEdit();
 function openVentureEdit(){const v=DB.ventures.find(x=>x.id===DB.activeVenture)||DB.ventures[0];
+  const U=esc(v.unit.replace(/s$/,''));const clNow=v.clients[v.clients.length-1]||0;
   shell(`Edit — ${esc(v.name)}`,
-  `<div class="field"><label>Revenue by month (12, comma-separated)</label><textarea id="vRev" rows="2">${v.revenue.join(', ')}</textarea></div>
-   <div class="field"><label>Expenses by month (12, comma-separated)</label><textarea id="vExp" rows="2">${v.expenses.join(', ')}</textarea></div>
-   <div class="field"><label>${esc(v.unit.charAt(0).toUpperCase()+v.unit.slice(1))} by month (12, comma-separated)</label><textarea id="vCl" rows="2">${v.clients.join(', ')}</textarea></div>
-   <div class="field"><label>Annual revenue goal ($)</label><input id="vGoal" type="number" value="${v.goal}"></div>
-   <div class="field"><label>Revenue per ${esc(v.unit.replace(/s$/,''))} / mo ($ \u2014 0 = manual revenue)</label><input id="vRevPer" type="number" value="${v.revPer||0}"></div>
-   <div style="font-size:12px;color:var(--muted);margin-top:-4px;">Drop in your real numbers as the year fills in — blank months can be 0.</div>`,
-  ()=>{const parse=s=>{const a=s.split(',').map(x=>+x.trim()||0).slice(0,12);while(a.length<12)a.push(0);return a;};
-    v.revenue=parse(document.getElementById('vRev').value);v.expenses=parse(document.getElementById('vExp').value);
-    v.clients=parse(document.getElementById('vCl').value);v.goal=+document.getElementById('vGoal').value||v.goal;
-    v.revPer=Math.max(0,+document.getElementById('vRevPer').value||0);
+  `<div class="field"><label>Total ${esc(v.unit)} now</label><input id="vCl" type="number" min="0" value="${clNow}"></div>
+   <div class="field"><label>Revenue per ${U} / month ($)</label><input id="vRevPer" type="number" min="0" value="${v.revPer||0}"><div style="font-size:11px;color:var(--muted);margin-top:6px;">Revenue = ${esc(v.unit)} × this. Set 0 to use a flat monthly figure instead.</div></div>
+   <div class="field"><label>Flat monthly revenue ($ — used only if the above is 0)</label><input id="vRev" type="number" min="0" value="${v.revenue[v.revenue.length-1]||0}"></div>
+   <div class="field"><label>Annual revenue goal ($)</label><input id="vGoal" type="number" min="0" value="${v.goal}"></div>
+   <div style="font-size:12px;color:var(--muted);">Expenses are added as line items on the dashboard.</div>`,
+  ()=>{const num=id=>Math.max(0,+document.getElementById(id).value||0);
+    v.clients[v.clients.length-1]=num('vCl');
+    v.revPer=num('vRevPer');
+    v.revenue[v.revenue.length-1]=num('vRev');
+    v.goal=num('vGoal')||v.goal;
     save();closeModal();renderBusiness();});}
 
 /* ============ BACKUP ============ */
@@ -1038,6 +1053,21 @@ function notifyDue(){
     const t=todayStr();const due=DB.tasks.filter(x=>!x.done&&x.due&&x.due<=t).length;const ev=DB.events.filter(e=>e.date===t).length;
     if(due||ev)new Notification('Command Center',{body:due+' task'+(due!==1?'s':'')+' due · '+ev+' event'+(ev!==1?'s':'')+' today',icon:'icon.svg'});
   }catch(e){}
+}
+
+function modalExpense(vid,itemId){
+  const v=DB.ventures.find(x=>x.id===vid);if(!v)return;if(!v.expenseItems)v.expenseItems=[];
+  const it=itemId?v.expenseItems.find(x=>x.id===itemId):null;let per=it?(it.per||'mo'):'mo';
+  shell(it?'Edit Expense':'Add Expense',
+   `<div class="field"><label>Expense name</label><input id="exN" value="${it?esc(it.name):''}" placeholder="e.g. Google Ads, software, VA"></div>
+    <div class="field"><label>Amount ($)</label><input id="exA" type="number" min="0" value="${it?it.amt:''}" placeholder="0"></div>
+    <div class="field"><label>How often</label><div class="seg" id="exP"><button data-x="mo" class="${per==='mo'?'on':''}">Per month</button><button data-x="day" class="${per==='day'?'on':''}">Per day</button></div>
+     <div style="font-size:11px;color:var(--muted);margin-top:6px;">Daily amounts roll into the monthly total (× 30.4). Use this for a daily ad budget.</div></div>`,
+   ()=>{const n=document.getElementById('exN').value.trim();const a=Math.max(0,+document.getElementById('exA').value||0);if(!n)return;
+     if(it){it.name=n;it.amt=a;it.per=per;}else{v.expenseItems.push({id:uid(),name:n,amt:a,per:per});}
+     save();closeModal();renderBusiness();},
+   it?()=>{v.expenseItems=v.expenseItems.filter(x=>x.id!==it.id);save();closeModal();renderBusiness();}:null);
+  root.querySelectorAll('#exP button').forEach(b=>b.onclick=()=>{root.querySelectorAll('#exP button').forEach(z=>z.classList.remove('on'));b.classList.add('on');per=b.dataset.x;});
 }
 
 /* ============ BOOT ============ */
